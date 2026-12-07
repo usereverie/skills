@@ -26,6 +26,7 @@ For concrete generation requests, read `mcp-reference.md` first (parameter table
 - `generate_text`
 - Media: `import_image_url` (web images) or `create_media_upload` / `finalize_media_upload` (local files)
 - project helpers such as `create_project` / `list_projects` when needed
+- project & visual management: `rename_project` / `delete_project`, `rename_visual` / `move_visual` / `delete_visual`, and Trash via `list_trash` / `restore_visual` / `permanently_delete_visual` (see *Project & Visual Management* in `mcp-reference.md`; confirm with the user before deleting)
 
 **Web / product-page images:** call `import_image_url` (or pass the URL and let MCP auto-clone) — do not expect Visualfeed to display a hotlinked third-party CDN URL.
 
@@ -123,5 +124,7 @@ The Studio UI shows generations grouped under **"Recent Projects"** (e.g. `Gener
 - **"folder"**, **"project"**, and **"collection"** all refer to the same thing: a **Studio project** — the destination where generated images and videos are saved.
 - Never create a **filesystem folder** when the user says "folder" in a Reverie/Studio context. The only exception is if the user explicitly says "on disk", "local folder", or provides a filesystem path.
 - To create or list projects, use the MCP tools `create_project` / `list_projects` (documented in `mcp-reference.md`). To target a project when generating, pass `project_name` to `generate_image` / `generate_video`.
+- To rename or delete a project, use `rename_project` / `delete_project`. To file a visual into a project (or back into `General`), use `move_visual`. The system projects `General` and `Enhance` can't be renamed or deleted.
+- "Delete" a visual means **move to Trash** (`delete_visual`), which is recoverable with `restore_visual`. Only `permanently_delete_visual` is irreversible — ask first.
 
 > The backend API route is still `/api/v1/folders` (legacy naming) but the user-facing surface — UI labels, MCP tool names, and skill vocabulary — is **Project**. Match the UI when speaking to the user.

@@ -528,6 +528,8 @@ create_project(name="reverie-linkedin-mei")
 generate_image(prompt="...", project_name="reverie-linkedin-mei")
 ```
 
+To rename or delete a project, see **Project & Visual Management** below.
+
 ---
 
 ## Visual Lookup (`list_visuals`)
@@ -567,6 +569,51 @@ list_visuals(type="video", limit=10)
 ```
 
 > Use `list_visuals` instead of asking the user for an ID whenever they reference a visual by name, slug, or a description that maps to a prompt substring.
+
+---
+
+## Project & Visual Management
+
+Rename, move, delete and restore the user's projects and visuals — the same actions as the ProjectReverie `/projects`, `/visuals` and `/settings/trash` pages. Resolve names and ids first with `list_projects` / `list_visuals`; never ask the user for a raw id.
+
+| Tool | Parameters | What it does |
+|------|------------|--------------|
+| `rename_project` | `project_name`, `new_name` | Renames a project. `new_name` is 1–100 chars and unique per user. Returns the project's `id`, `name`, `slug`, `visual_count`. |
+| `delete_project` | `project_name` | Deletes a project. Its visuals go to **Trash** (recoverable), not destroyed. Returns `{"deleted": "<name>", "id": ...}`. |
+| `rename_visual` | `visual_id`, `name` | Renames a visual (image / video / text). `name` is 1–100 chars; the slug is re-derived from it. Returns the updated visual. |
+| `move_visual` | `visual_id`, `project_name` (optional) | Moves a visual into another project. Omit `project_name` to unfile it back into `"General"` (`folder_id` becomes `null`). Returns the updated visual. |
+| `delete_visual` | `visual_id` | Soft delete: moves the visual to Trash. It drops out of projects and `list_visuals`. Returns `{"trashed": "<id>", "name": ...}`. |
+| `list_trash` | `limit` (1–100, default 20), `page` (default 1) | Lists trashed visuals, most recent first. Returns `{"items": [...], "total", "page", "total_pages"}` with the same trimmed fields as `list_visuals`. |
+| `restore_visual` | `visual_id` | Restores a trashed visual. Returns the restored visual. |
+| `permanently_delete_visual` | `visual_id` | **Irreversible.** Deletes a visual that is already in Trash. Returns `{"permanently_deleted": "<id>"}`. |
+
+### Rules
+- **System projects are protected.** `"General"` and `"Enhance"` can't be renamed or deleted — the call returns an `error`. Tell the user instead of retrying.
+- **Confirm before deleting.** Ask the user before `delete_project`, and always before `permanently_delete_visual`. `delete_visual` is recoverable, but still say it went to Trash.
+- **Trash is a two-step delete.** `permanently_delete_visual` only works on items `list_trash` shows — call `delete_visual` first. To undo a delete, `list_trash` → `restore_visual`.
+- **Which id to pass.** `rename_visual` / `move_visual` / `delete_visual` take a visual's `id` **or slug** (from `list_visuals`). `restore_visual` / `permanently_delete_visual` take the `id` from `list_trash` — trashed visuals don't show up in `list_visuals`.
+- `project_name` is case-insensitive, as in the other project tools.
+- Errors come back as JSON with an `error` key; a visual the user doesn't own, or that isn't in Trash, returns `status_code` 404.
+
+### Typical chains
+
+**File a visual into a project the user names:**
+```
+list_visuals(search="harbor sunset")                    # → [{ id: "v_abc...", folder_id: null, ... }]
+move_visual(visual_id="v_abc...", project_name="reverie-linkedin-mei")
+```
+
+**Undo an accidental delete:**
+```
+list_trash(limit=20)                                    # → { items: [{ id: "v_abc...", name: "harbor-sunset", ... }], ... }
+restore_visual(visual_id="v_abc...")
+```
+
+**Empty one item from Trash (after the user confirms):**
+```
+delete_visual(visual_id="harbor-sunset")                # slug works here → { trashed: "v_abc...", ... }
+permanently_delete_visual(visual_id="v_abc...")         # trashed id only
+```
 
 ---
 
@@ -620,6 +667,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> Project & Visual Management synced against backend 132b841 (projectreverie-backend#169) on 2026-12-07.
+>
 > Synced against backend 6819202 on 2026-08-13. (The flow tool surface was first
 > synced from the standalone `nodeflow-mcp` repo at cf82821 on 2026-07-18 — that
 > was the repo's name then; it is Flows now, but the provenance stands.)

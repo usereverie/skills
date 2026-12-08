@@ -333,6 +333,66 @@ or all person slots are used.
 
 ---
 
+## Newer models: Seedream `"5.5"` and Seedance `"2.5 Flash"`
+
+Both models take the same tools and parameters as the models above. This section lists only what is different about them. Some notes elsewhere in this file say a feature is "`5.0-Pro` / `5.0-Flash` only" or "`"2.5"` only". The tables below say whether that feature also works on these two models. `list_models` is the live source for every flag and price.
+
+### Seedream `"5.5"` — `generate_image`, `edit_image`
+
+The newest Seedream. Like `5.0-Pro`, it makes one image per call, at 1K–2K. It differs from `5.0-Pro` in three ways: it makes transparent images from a text prompt alone, it splits an image into up to 29 layers, and it doesn't support interactive editing.
+
+| | `"5.5"` |
+|---|---|
+| Model id | `dola-seedream-5-5-261028` |
+| `resolution` | `"1K"`, `"1.5K"`, `"2K"`. No 3K or 4K. Output is capped at 4,624,220 px; ModelArk refuses anything under 921,600 px |
+| `batch_size` | **1 only**. Single-image model; don't pass batch params |
+| `reference_image_urls` | Up to 9 (the platform cap) |
+| `output_format` | `"png"` (the default on `5.5`) or `"jpeg"` |
+| `optimize_prompt` | Standard only. `"fast"` quietly runs as standard |
+| `background` | `"transparent"` returns a PNG with an alpha channel, from **text alone or with any number of references**. Unlike `5.0-Pro` / `5.0-Flash`, no input needs an alpha channel. `output_format` must be omitted or `"png"`. Left out or set to `"opaque"`, the image is opaque: the backend sends `opaque` for you, because ModelArk's own default (`auto`) can return alpha unasked. `"auto"` is not accepted |
+| `edit_image(mode="layers")` | Base image + up to **29** layers (16 on `5.0-Pro` / `5.0-Flash`). Same return shape and restacking rules as *Decompose into layers*. Not combinable with `background` |
+| Interactive editing (`<point>` / `<bbox>` tags) | **Not supported**. Use `5.0-Pro` or `5.0-Flash` |
+| `seed` / `guidance_scale` | Rejected, as on every current Seedream |
+| List price (USD) | $0.020 per output image up to 2,601,123 px (every 1K and 1.5K size), $0.035 above (2K), **plus $0.008 per input image** (references and the `edit_image` source; none are free). In a layer split, every output image (base + each layer) bills at its own size tier |
+| Rate limit | 50 images per minute per account by default (since 2026-12-01). A layer split reserves 30 of those up front and returns what it doesn't use, so two splits in one minute can hit the limit. Space them out |
+
+Pick `"5.5"` for transparent assets made from a prompt (stickers, logos, cut-out product shots) and for layer splits with many elements. For a cheaper single image, pick `5.0-Flash`. To point at a region with `<point>` / `<bbox>`, pick `5.0-Pro`.
+
+```
+generate_image(prompt="Flat vector sticker of a red fox, thick white outline", model="5.5", resolution="1K", background="transparent")
+edit_image(prompt="Split the title text and each product from the background", image_url="{url}", model="5.5", mode="layers")
+```
+
+### Seedance `"2.5 Flash"` — `generate_video`
+
+The cheaper member of the Seedance 2.5 series. It behaves like `"2.5"` except for the rows marked **differs** below.
+
+| | `"2.5"` | `"2.5 Flash"` |
+|---|---|---|
+| Model id | `dreamina-seedance-2-5-260628` | `dreamina-seedance-2-5-flash-261115` |
+| `resolution` | 480p / 720p / 1080p | **differs:** 480p / 720p only |
+| References (`reference_image_urls` / `reference_video_urls` / `reference_audio_urls`) | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio |
+| `draft` + `finalize_draft_video` | Yes (480p preview → 1080p final) | **differs:** no. `draft=true` is rejected; check the preview at 480p instead |
+| List price (USD per 1M tokens) | 10.70 (6.40 with a video input); 1080p 11.7 (7.0) | **differs:** 7.0 (4.3 with a video input) |
+| `duration` | 4–30 s; `-1` = Smart duration | same |
+| `aspect_ratio="adaptive"` (Smart ratio) | Yes | same |
+| `first_frame_url` / `last_frame_url` | Yes / Yes | same |
+| `generate_audio` | Yes. Pass `true` by default, as with every audio-capable model | same |
+| Audio-only references | Yes | same |
+| `task_type` | All five intents, with the locks in the `task_type` table | same. Any note in this file that says `task_type` is "`"2.5"` only" covers `"2.5 Flash"` too |
+| `output_format` | `"mp4"` / `"mov"` | same |
+| `seed`, `watermark`, `return_last_frame` | Yes | same |
+| `frames`, `camera_fixed`, `service_tier="flex"`, 4K | Rejected | same |
+
+Pick `"2.5 Flash"` when the user wants 2.5 features at a lower price and 720p is enough. Those features are clips up to 30 s, video edit / extend, and audio-only references. Pick `"2.5"` for 1080p, for more references, or for a Draft preview. Video and audio reference URLs follow the same hosting rule as on `"2.5"`: account-hosted or `asset://`.
+
+```
+generate_video(prompt="...", model="2.5 Flash", resolution="720p", duration=12, generate_audio=True)
+generate_video(prompt="Extend the video: the drone keeps rising over the city at dusk", model="2.5 Flash", task_type="extend", reference_video_urls=["{account-hosted mp4}"], generate_audio=True)
+```
+
+---
+
 ## 3D Generation (`generate_3d` + `check_3d_status`)
 
 Generate 3D models from text and/or images using ModelArk's Hyper3D Gen2 or Hitem3d 2.0. **Async** — `generate_3d` returns a `task_id`; poll `check_3d_status` until `status` is `"succeeded"` or `"failed"`. Typical wall-clock is 2–8 minutes per model. ModelArk retains `file_url` for **7 days only** — download promptly.
@@ -760,6 +820,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> Newer models (Seedream 5.5, Seedance 2.5 Flash) synced against backend 21beeaa (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`) on 2026-12-09.
+>
 > Audio Generation synced against backend 70410ba / ba0eda1 (projectreverie-backend#177) on 2026-12-09.
 >
 > Project & Visual Management synced against backend 132b841 (projectreverie-backend#169) on 2026-12-07.

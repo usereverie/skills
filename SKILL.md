@@ -1,6 +1,6 @@
 ---
 name: reverie
-description: Generate, edit, and plan images, videos, and text using the Reverie MCP server (Seedream, Seededit, Seedance, Seed LLM). Guides agents to call Reverie MCP tools correctly and to craft prompts from ModelArk best-practice docs bundled under prompts-guide/. Use when the user asks to generate, create, edit, modify, or plan images, videos, or text with Reverie or ProjectReverie. Includes a routing rubric for choosing direct generation vs the Flows canvas (flow_* tools), with call mechanics in flow-reference.md.
+description: Generate, edit, and plan images, videos, audio, and text using the Reverie MCP server (Seedream, Seededit, Seedance, Seed Audio, Seed LLM). Guides agents to call Reverie MCP tools correctly and to craft prompts from ModelArk best-practice docs bundled under prompts-guide/. Use when the user asks to generate, create, edit, modify, or plan images, videos, or text with Reverie or ProjectReverie. Includes a routing rubric for choosing direct generation vs the Flows canvas (flow_* tools), with call mechanics in flow-reference.md.
 metadata:
   author: project-reverie
   version: "0.5.0"
@@ -10,7 +10,7 @@ metadata:
 
 Two jobs only:
 
-1. **MCP tools** — call the Reverie MCP server correctly for image / video / text generation and edits.
+1. **MCP tools** — call the Reverie MCP server correctly for image / video / audio / text generation and edits.
 2. **ModelArk prompt practice** — when the user needs stronger prompts, load the matching guide under `prompts-guide/` (synced from BytePlus ModelArk documentation).
 
 **Pre-flight:** ensure the `reverie` MCP server is configured and connected before any tool calls.
@@ -24,6 +24,7 @@ For concrete generation requests, read `mcp-reference.md` first (parameter table
 - `generate_image` / `edit_image` / `create_variant`
 - `generate_video`
 - `generate_text`
+- `generate_audio` / `separate_audio_tracks` (Seed Audio 1.5: speech, music, sound, and track separation; poll with `check_generation_status`)
 - Media: `import_image_url` (web images) or `create_media_upload` / `finalize_media_upload` (local files)
 - project helpers such as `create_project` / `list_projects` when needed
 - project & visual management: `rename_project` / `delete_project`, `rename_visual` / `move_visual` / `delete_visual`, and Trash via `list_trash` / `restore_visual` / `permanently_delete_visual` (see *Project & Visual Management* in `mcp-reference.md`; confirm with the user before deleting)

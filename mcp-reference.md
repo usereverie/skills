@@ -402,6 +402,96 @@ Polling pattern: every ~15 seconds until `status` is `"succeeded"` or `"failed"`
 
 ---
 
+## Audio Generation (`generate_audio` + `separate_audio_tracks`)
+
+Seed Audio 1.5 makes speech, music and sound effects, and splits a recording into separate tracks. Both tools are **async**: they return `{"visual_id": ..., "status": "pending"}` at once. Poll `check_generation_status(generation_id=visual_id)` every ~10–20 s until `status` is `succeeded` or `failed`. A long job can take several minutes, and a video dub about 10 minutes.
+
+A succeeded audio result carries `asset_url` (the audio, or the first track), `duration_ms`, and when present `subtitle_url`, `video_url` and `tracks`. Audio results don't show on the image/video Visuals pages; find them with `list_visuals(type="audio")`.
+
+### `generate_audio` parameters
+
+Text-to-audio when no reference is given. Reference-to-audio otherwise: clone a voice from a clip, use a preset voice, dub or score a video, or voice an image.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `prompt` | string | — | What to say or make. For speech, write out the exact lines to be spoken. At most 10,000 characters; longer is refused, not truncated. | **Yes** |
+| `model` | string | `"Seed Audio 1.5"` | Audio model name; see `list_models` → `audioModels`. | No |
+| `reference_audio_urls` | string[] | — | Account-hosted wav/mp3 clips (a voice to clone, a style to match). Each clip 2–30 s and at most 15 MB; at most 180 s in total. | No |
+| `voices` | string[] | — | Preset voices, each `speaker://<SPEAKER_ID>` (see *Preset voices* below). `reference_audio_urls` and `voices` together count toward **at most 6** audio references. | No |
+| `reference_video_url` | string | — | One account-hosted mp4/mov to dub or score, 4–360 s, at most 200 MB. Billed at the video rate. | No |
+| `reference_image_url` | string | — | One account-hosted image to voice. **Can't be combined** with audio or video references. | No |
+| `output_format` | string | `"mp3"` | `"mp3"` or `"wav"`. | No |
+| `speech_rate` | int | `0` | Speaking speed, −50 to 100. | No |
+| `loudness_rate` | int | `0` | Loudness, −50 to 100. | No |
+| `pitch_rate` | int | `0` | Pitch in semitones, −12 to 12. | No |
+| `include_subtitles` | bool | `false` | Also return an SRT file (`subtitle_url`). | No |
+| `include_video` | bool | `false` | Also return the reference video with the new audio (`video_url`). Needs `reference_video_url`. | No |
+| `name` | string | — | Friendly name for the result. | No |
+
+### `separate_audio_tracks` parameters
+
+Splits one recording into up to 6 tracks. Each entry in `tracks` is `{url, type, description}`, where `type` is `speaker`, `sfx`, `bgm` or `composite`.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `audio_url` | string | — | Exactly one account-hosted wav/mp3, 2–360 s, at most 90 MB. The `asset_url` of an earlier `generate_audio` result works. | **Yes** |
+| `prompt` | string | — | What to separate, e.g. `"Split the voice from the background music"`. | **Yes** |
+| `model` | string | `"Seed Audio 1.5"` | Audio model name. | No |
+| `name` | string | — | Friendly name for the result. | No |
+
+### Constraints
+- **Every input URL must be account-hosted.** Bring a local file in with `create_media_upload` + `finalize_media_upload`; audio uploads are capped at 15 MB and video at 50 MB, below the model's own limits. You can also reuse an `asset_url` from an earlier result.
+- **`asset://` is refused** by both tools: Seed Audio can't read it. For an avatar-library voice, pass the voice's audio file instead. `file://` voices are refused too.
+- Output is at most **6 minutes** per request. A request outside any limit is refused before it runs, and nothing is charged.
+- ModelArk allows only 5 audio calls at once per account. When it's busy, a job waits for a slot for up to 10 minutes, then fails with "Audio generation is busy" and is not charged.
+
+### Pricing
+Billed per minute of the **actual output**, after the job finishes. A failed, refused or blocked job is not charged. List rates at launch, in USD per output minute:
+
+| Task | Rate | `pricesPerMinute` key |
+|---|---|---|
+| Generate (text, audio clips, voices or an image) | $0.15 | `audio` |
+| Generate with a reference video | $0.90 | `audio_video_ref` |
+| Separate tracks (summed across every returned track) | $0.05 | `audio_separation` |
+
+The live rates are in `list_models` → `audioModels[].pricesPerMinute`, and `usdPerCredit` converts them to credits. Pre-run estimates assume 1 minute of output for generation, and 2 tracks as long as the input for separation. Tell the user the real charge follows the actual length: a 1-minute clip split into voice + music bills about 2 minutes.
+
+### Preset voices (`speaker://`)
+`voices` takes premium preset voices from the Seed Speech TTS 2.0 voice list: https://docs.byteplus.com/en/docs/byteplusvoice/tts-voice-list. The ID is the part after `speaker://`, made of letters, digits, `_` and `-`. **Never invent an ID.** Display names often differ from IDs (the voice named "Blair" is `en_female_nadia_uranus_bigtts`), so copy the ID column.
+
+A starter list, copied from that page:
+
+| ID | Language | Voice |
+|---|---|---|
+| `speaker://en_female_stokie_uranus_bigtts` | American English | Stokie, female: trendy, casual, expressive |
+| `speaker://en_female_dacey_uranus_bigtts` | American English | Dacey, female: crisp, confident, engaging |
+| `speaker://en_male_tim_uranus_bigtts` | American English | Tim, male: clear, versatile, friendly mid-range |
+| `speaker://en_male_kevin_uranus_bigtts` | American English | Kevin, male: young, clear, fluent |
+| `speaker://zh_female_vv_uranus_bigtts` | Chinese | Vivi, female: youthful, vibrant |
+| `speaker://zh_female_xiaohe_uranus_bigtts` | Chinese | Mindy, female: gentle, soft-spoken |
+| `speaker://zh_male_m191_uranus_bigtts` | Chinese | Kian, male: steady, clear mid-range |
+| `speaker://zh_male_taocheng_uranus_bigtts` | Chinese | Cedric, male: steady, articulate |
+
+Only `zh_female_vv_uranus_bigtts` appears in Seed Audio's own examples. The others come from the TTS 2.0 list that the Seed Audio API points to. Before a long job with a new voice, run a short test line with it.
+
+### Workflow Pattern
+
+```
+1. generate_audio(prompt='A warm narrator says: "Welcome back to the studio."',
+                  voices=["speaker://en_male_tim_uranus_bigtts"]) → visual_id
+2. Poll check_generation_status(generation_id=visual_id) every ~10-20 s
+3. succeeded → asset_url (mp3), duration_ms; tell the user the charged length
+4. To voice a Seedance clip with it: on the Flows canvas, wire the audio into a
+   generatorNode's reference_audio (see flow-reference.md, Audio nodes)
+```
+
+```
+separate_audio_tracks(audio_url="{asset_url}", prompt="Split the voice from the background music")
+→ poll → tracks: [{url, type: "speaker"}, {url, type: "bgm"}]
+```
+
+---
+
 ## Text Generation (`generate_text`)
 
 Generate text using Seed LLM models.
@@ -488,10 +578,10 @@ Clone a public web image into the user's account storage (≤10 MB; PNG/JPEG/Web
 
 ### `create_media_upload` / `finalize_media_upload`
 
-Direct upload of a local file (image ≤10 MB; video ≤50 MB; audio ≤15 MB). See tool descriptions for the 3-step flow. `finalize_media_upload` is the only source of the validated `asset_url`.
+Direct upload of a local file (image ≤10 MB; video ≤50 MB; audio ≤15 MB). See tool descriptions for the 3-step flow. `finalize_media_upload` is the only source of the validated `asset_url`. Audio uploads (wav/mp3) feed `generate_audio` / `separate_audio_tracks` and the Flows `audioNode`.
 
 ### `list_models`
-Returns all available models with their IDs, display names, and pricing. Call this first to see what's available.
+Returns all available models with their IDs, display names, and pricing. Call this first to see what's available. Audio models are listed in `audioModels`, each with `pricesPerMinute` (USD per output minute, keyed `audio` / `audio_video_ref` / `audio_separation`); `usdPerCredit` converts USD to credits.
 
 ### `get_credit_balance`
 Returns the current user's available credits along with `plan_slug` and `plan_credits_per_month`. Credits are the sole currency that gates generation — USD wallet balance is not exposed. Check before batch operations.
@@ -541,7 +631,7 @@ Find existing visuals the user wants to act on — typically before calling `cre
 | Parameter | Type | Default | Notes | Required |
 |-----------|------|---------|-------|----------|
 | `project_name` | string | — | Scope to one project (case-insensitive). Omit to search across all the user's projects. | No |
-| `type` | string | — | `"image"`, `"video"`, or `"llm"`. Omit for all types. | No |
+| `type` | string | — | `"image"`, `"video"`, `"audio"`, or `"llm"`. Omit for image, video and text results; audio is listed only with `type="audio"`. | No |
 | `search` | string | — | Substring match (case-insensitive) against the visual's **prompt, name, and slug**. | No |
 | `limit` | int | `20` | 1–100, most recent first. | No |
 
@@ -663,10 +753,13 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 - **Picking a video model**: default to `1.5 Pro` for audio + frame work; reach for `2.0 Pro` (or the cheaper `2.0 Pro-Fast`) when the user wants premium quality, 4K (2.0 Pro only), OR multiple style/character reference images (up to 9). Use `2.0 Mini` (up to 9 image refs, no audio) when cost matters more than premium quality. Default `audio_sync=true` unless the user asks for a silent clip — "make it say", "sings", and similar prompts imply audio is required.
 - **Frame vs reference**: if the user wants the video to literally start (or end) on a specific image, use `first_frame_url` / `last_frame_url`. If they want the model to take stylistic/character cues from images without locking them as frames, use `reference_image_urls` (2.0 Pro, 2.0 Pro-Fast, 2.0 Mini only). Never combine both in the same call.
 - **Video is async.** Always poll `check_generation_status` — do not assume instant results.
+- **Audio is async too, and billed by actual length.** `generate_audio` / `separate_audio_tracks` return a `visual_id` to poll; the charge follows the output length, not the estimate.
 - **Media inputs:** local file → `create_media_upload` / `finalize_media_upload`; web image → `import_image_url` (or rely on auto-clone). Never depend on hotlinked third-party CDNs for Visualfeed display.
 
 ---
 
+> Audio Generation synced against backend 70410ba / ba0eda1 (projectreverie-backend#177) on 2026-12-09.
+>
 > Project & Visual Management synced against backend 132b841 (projectreverie-backend#169) on 2026-12-07.
 >
 > Synced against backend 6819202 on 2026-08-13. (The flow tool surface was first

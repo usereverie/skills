@@ -12,7 +12,7 @@ Build left → right by stage: **sources → processors → generators → sinks
 
 ## The loop
 1. `flow_describe_nodes` — node types, valid params, connection guidance.
-2. `flow_list_models(kind=image|video|text)` — valid `modelId` aliases with
+2. `flow_list_models(kind=image|video|text|audio)` — valid `modelId` aliases with
    their sizes / ratios / resolutions / durations. Never invent an id.
 3. `flow_create_workspace` (or pick one from `flow_list_workspaces`).
 4. Build the **whole graph in one `flow_apply_batch`** (add + connect ops
@@ -77,21 +77,30 @@ The `id` on an add op is a **batch-local alias** — connect ops in the same bat
 to it directly, so you never need a round-trip to learn real node ids.
 
 ## Node types
-11 types (from `flow_describe_nodes`). Flow: `— → asset` reads left-to-right.
+16 types (from `flow_describe_nodes`). Flow: `— → asset` reads left-to-right.
 
 | type | role | key params | in → out |
 |---|---|---|---|
 | `textNode` | Prompt source | `text` | — → text |
 | `imageNode` | Image source (account-hosted URL) | `imageUrl` | — → image |
+| `videoNode` | Video source (account-hosted mp4/mov) | `videoUrl` | — → video |
+| `audioNode` | Audio source (account-hosted wav/mp3) | `audioUrl` | — → audio |
 | `generatorNode` | Generate image / video / edit | see below | text + images → asset |
-| `previewNode` | Show a generator result | none | asset → — |
+| `previewNode` | Show a result | none | asset → — |
 | `seedNode` | Prompt Enhancer — 1 prompt → 1 stronger prompt | `modelId`, `mode`, `temperature`, `maxTokens`, `thinking` | text → text |
-| `promptGeneratorNode` | Text Iterator — 1 brief → N prompts | `modelId`, `count`, `temperature`, `maxTokens`, `thinking` | text → N texts |
+| `promptGeneratorNode` | Text Iterator — deterministic split, **no model** | `separatorMode` (`lines` \| `dot` \| `custom`), `customSeparator` | text → N texts |
 | `anyLlmNode` | Any LLM call (instruction + context) | `modelId`, `prompt`, `temperature`, `maxTokens`, `topP`, `stop`, `thinking`, `responseFormat`, `jsonSchema`, `videoUrl`, `videoFps` | text(s) → text |
-| `exportNode` | Save a result to gallery/storage | `prompt`, `modelId` | asset → gallery |
 | `visualAnalysisNode` | Image Describer — image(s) → structured text | `modelId`, `forwardImages`, `temperature`, `maxTokens`, `thinking` | image(s) → text |
 | `lastFrameNode` | Extract an upstream video's last frame as an image (shot chaining) | **none** | video generator → image |
 | `stitchNode` | Join 2+ videos in `in-0..in-7` order, hard cuts | **none** | 2+ video generators → asset |
+| `finalizeNode` | Finalize Draft — promote a draft video to its final resolution | **none** | 1 video generator (`draft=true`) → video |
+| `layersNode` | Split into Layers (Seedream layer decomposition) | `modelId` (layer-capable image model) | 1 image → base + layers |
+| `audioGenNode` | Generate audio (Seed Audio 1.5) — speech, music, sound | see *Audio nodes* below | text (+ audio / 1 video / 1 image) → audio |
+| `audioSplitNode` | Separate tracks (Seed Audio 1.5) | `modelId`, `prompt`, `pass` | 1 audio → up to 6 tracks |
+
+There is **no export/save node**: every result already lands in the user's Outputs
+library, and the workspace thumbnail comes from the run's newest still. "Save it" /
+"export it" needs no node and no tool call.
 
 **`generatorNode` params** (image and video sets are mutually exclusive — set
 the ones matching `type`):
@@ -127,6 +136,41 @@ convenience map, not the source of truth):
 - For `first_frame` chaining, pick a video model with first/last-frame support
   (all except `1.0 Pro-Fast`, which cannot emit a last frame).
 
+### Audio nodes
+Both take **named target handles only** — a connect op without `targetHandle` is
+rejected. An audio source is `audioNode`, `audioGenNode` or `audioSplitNode`.
+
+**`audioGenNode`** handles: `prompt` (text sources, or set the `prompt` param),
+`reference_audio` (up to 6 audio sources; preset `voices` count toward the 6; each
+clip wav/mp3, 2–30 s, 180 s total), `reference_video` (1 video: `videoNode` or a video
+generator's `video` output; mp4/mov, 4–360 s), `reference_image` (1 image, **never**
+with audio or video). Params:
+- `modelId` — from `flow_list_models(kind='audio')`
+- `prompt` — the exact lines to speak, or the music / sound to make; ≤ 10,000 characters
+- `voices` — `["speaker://<SPEAKER_ID>"]` preset voices (IDs and a starter list:
+  *Preset voices* in `mcp-reference.md`); `asset://` / `file://` are refused
+- `outputFormat` (`mp3` \| `wav`), `speechRate` (−50..100), `loudnessRate` (−50..100),
+  `pitchRate` (−12..12), all default 0
+- `includeSubtitles` — adds `subtitleUrl` (.srt)
+- `includeVideo` — needs a `reference_video`; the re-voiced video comes out of the
+  node's `video` output (`resultVideoUrl`)
+
+Outputs `resultUrl` (audio) and `durationMs` on its default output.
+
+**`audioSplitNode`** handles: `prompt` and `separate_audio` (exactly 1 audio, wav/mp3,
+2–360 s, ≤ 90 MB). `pass` = `all` \| `speaker` \| `bgm` \| `sfx` picks which tracks
+flow downstream; outputs `tracks` (`{url, type, description}`), `resultUrls`, `resultUrl`.
+
+**Into Seedance:** wire an audio source into a video `generatorNode` with
+`"targetHandle": "reference_audio"` to voice the clip; Seedance's own audio limits
+still apply.
+
+**Billing:** per **output** minute after the run — $0.15/min, $0.90/min with a
+reference video, $0.05/min summed across separated tracks. The pre-run estimate
+assumes 1 minute (separation: 2 tracks as long as the input). At most 6 minutes per
+node, and a call can take several minutes, so use `flow_run_and_wait(timeout_s=600)`.
+`flow_run_llm_node` can't run audio nodes; a graph run does.
+
 ## Layout
 **Omit positions.** The server auto-places every node in its category column, so
 add ops need no `x` / `y` at all. After building or editing a graph, call
@@ -149,9 +193,10 @@ Distilled canonical shapes (all left → right):
 
 1. **Simple image** — `textNode → generatorNode(type=image) → previewNode`.
 2. **Enhanced pipeline** (default for a brief) —
-   `textNode → seedNode → generatorNode(image) → previewNode → exportNode`.
+   `textNode → seedNode → generatorNode(image) → previewNode`.
 3. **Variation fan-out** —
-   `textNode → promptGeneratorNode(count=N) → N × generatorNode → previewNodes`.
+   `textNode → anyLlmNode("write N variations, one per line") → promptGeneratorNode(separatorMode=lines) → N × generatorNode → previewNodes`.
+   The Text Iterator only **splits** text; an LLM node has to write the variations first.
 4. **Reference-driven** —
    `imageNode → visualAnalysisNode → anyLlmNode → generatorNode(image) → previewNode`.
    Also wire `imageNode` straight into the generator when the image model
@@ -165,6 +210,12 @@ Distilled canonical shapes (all left → right):
    `mcp-reference.md`).
 6. **Free-form LLM step** — `anyLlmNode`: instruction in `prompt`, context from
    connected text (briefs → shot lists, style transfer, rewriting).
+7. **Voice line → Seedance clip** —
+   `textNode(lines to speak) →(prompt) audioGenNode(voices=["speaker://…"]) →(reference_audio) generatorNode(video, Seedance) → previewNode`.
+   Add a `previewNode` on the `audioGenNode` so the user hears the line before paying for video.
+8. **Separate tracks** —
+   `audioNode →(separate_audio) audioSplitNode(prompt="split the voice from the background music", pass=speaker) → previewNode`
+   (or on into an `audioGenNode`'s `reference_audio`).
 
 ### Shot chaining + stitching
 Multi-shot vertical video (e.g. TikTok) is why `lastFrameNode` and `stitchNode`
@@ -184,7 +235,7 @@ non-video into `lastFrameNode`, an occupied `in-N`, mismatched dimensions) is
 rejected with `invalid_params` naming the field — fix and retry, don't re-guess.
 
 ## Media inputs
-- **Local file** → `create_media_upload` + `finalize_media_upload` (reverie tools); pass the returned URL as an `imageNode` `imageUrl` or generator reference.
+- **Local file** → `create_media_upload` + `finalize_media_upload` (reverie tools); pass the returned URL as an `imageNode` `imageUrl`, a `videoNode` `videoUrl` (mp4/mov ≤ 50 MB), an `audioNode` `audioUrl` (wav/mp3 ≤ 15 MB), or a generator reference.
 - **Web image** → `import_image_url` (reverie tool; clones to the user's account).
   Never wire a raw external URL into an `imageNode` — its `imageUrl` must be
   account-hosted.

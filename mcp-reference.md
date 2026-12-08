@@ -406,6 +406,8 @@ Polling pattern: every ~15 seconds until `status` is `"succeeded"` or `"failed"`
 
 Seed Audio 1.5 makes speech, music and sound effects, and splits a recording into separate tracks. Both tools are **async**: they return `{"visual_id": ..., "status": "pending"}` at once. Poll `check_generation_status(generation_id=visual_id)` every ~10–20 s until `status` is `succeeded` or `failed`. A long job can take several minutes, and a video dub about 10 minutes.
 
+**Don't confuse the tool with the flag.** The `generate_audio` *tool* makes a standalone audio file. `generate_video`'s `generate_audio` / `audio_sync` *parameter* only turns on a video clip's own soundtrack. To give a Seedance clip a specific voice line, make the line with the tool, then wire it into a Flows video `generatorNode`'s `reference_audio` (see *Audio nodes* in `flow-reference.md`).
+
 A succeeded audio result carries `asset_url` (the audio, or the first track), `duration_ms`, and when present `subtitle_url`, `video_url` and `tracks`. Audio results don't show on the image/video Visuals pages; find them with `list_visuals(type="audio")`.
 
 ### `generate_audio` parameters

@@ -333,6 +333,66 @@ or all person slots are used.
 
 ---
 
+## Newer models: Seedream `"5.5"` and Seedance `"2.5 Flash"`
+
+Both models take the same tools and parameters as the models above. This section lists only what is different about them. Some notes elsewhere in this file say a feature is "`5.0-Pro` / `5.0-Flash` only" or "`"2.5"` only". The tables below say whether that feature also works on these two models. `list_models` is the live source for every flag and price.
+
+### Seedream `"5.5"` — `generate_image`, `edit_image`
+
+The newest Seedream. Like `5.0-Pro`, it makes one image per call, at 1K–2K. It differs from `5.0-Pro` in three ways: it makes transparent images from a text prompt alone, it splits an image into up to 29 layers, and it doesn't support interactive editing.
+
+| | `"5.5"` |
+|---|---|
+| Model id | `dola-seedream-5-5-261028` |
+| `resolution` | `"1K"`, `"1.5K"`, `"2K"`. No 3K or 4K. Output is capped at 4,624,220 px; ModelArk refuses anything under 921,600 px |
+| `batch_size` | **1 only**. Single-image model; don't pass batch params |
+| `reference_image_urls` | Up to 9 (the platform cap) |
+| `output_format` | `"png"` (the default on `5.5`) or `"jpeg"` |
+| `optimize_prompt` | Standard only. `"fast"` quietly runs as standard |
+| `background` | `"transparent"` returns a PNG with an alpha channel, from **text alone or with any number of references**. Unlike `5.0-Pro` / `5.0-Flash`, no input needs an alpha channel. `output_format` must be omitted or `"png"`. Left out or set to `"opaque"`, the image is opaque: the backend sends `opaque` for you, because ModelArk's own default (`auto`) can return alpha unasked. `"auto"` is not accepted |
+| `edit_image(mode="layers")` | Base image + up to **29** layers (16 on `5.0-Pro` / `5.0-Flash`). Same return shape and restacking rules as *Decompose into layers*. Not combinable with `background` |
+| Interactive editing (`<point>` / `<bbox>` tags) | **Not supported**. Use `5.0-Pro` or `5.0-Flash` |
+| `seed` / `guidance_scale` | Rejected, as on every current Seedream |
+| List price (USD) | $0.020 per output image up to 2,601,123 px (every 1K and 1.5K size), $0.035 above (2K), **plus $0.008 per input image** (references and the `edit_image` source; none are free). In a layer split, every output image (base + each layer) bills at its own size tier |
+| Rate limit | 50 images per minute per account by default (since 2026-12-01). A layer split reserves 30 of those up front and returns what it doesn't use, so two splits in one minute can hit the limit. Space them out |
+
+Pick `"5.5"` for transparent assets made from a prompt (stickers, logos, cut-out product shots) and for layer splits with many elements. For a cheaper single image, pick `5.0-Flash`. To point at a region with `<point>` / `<bbox>`, pick `5.0-Pro`.
+
+```
+generate_image(prompt="Flat vector sticker of a red fox, thick white outline", model="5.5", resolution="1K", background="transparent")
+edit_image(prompt="Split the title text and each product from the background", image_url="{url}", model="5.5", mode="layers")
+```
+
+### Seedance `"2.5 Flash"` — `generate_video`
+
+The cheaper member of the Seedance 2.5 series. It behaves like `"2.5"` except for the rows marked **differs** below.
+
+| | `"2.5"` | `"2.5 Flash"` |
+|---|---|---|
+| Model id | `dreamina-seedance-2-5-260628` | `dreamina-seedance-2-5-flash-261115` |
+| `resolution` | 480p / 720p / 1080p | **differs:** 480p / 720p only |
+| References (`reference_image_urls` / `reference_video_urls` / `reference_audio_urls`) | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio |
+| `draft` + `finalize_draft_video` | Yes (480p preview → 1080p final) | **differs:** no. `draft=true` is rejected; check the preview at 480p instead |
+| List price (USD per 1M tokens) | 10.70 (6.40 with a video input); 1080p 11.7 (7.0) | **differs:** 7.0 (4.3 with a video input) |
+| `duration` | 4–30 s; `-1` = Smart duration | same |
+| `aspect_ratio="adaptive"` (Smart ratio) | Yes | same |
+| `first_frame_url` / `last_frame_url` | Yes / Yes | same |
+| `generate_audio` | Yes. Pass `true` by default, as with every audio-capable model | same |
+| Audio-only references | Yes | same |
+| `task_type` | All five intents, with the locks in the `task_type` table | same. Any note in this file that says `task_type` is "`"2.5"` only" covers `"2.5 Flash"` too |
+| `output_format` | `"mp4"` / `"mov"` | same |
+| `seed`, `watermark`, `return_last_frame` | Yes | same |
+| `frames`, `camera_fixed`, `service_tier="flex"`, 4K | Rejected | same |
+
+Pick `"2.5 Flash"` when the user wants 2.5 features at a lower price and 720p is enough. Those features are clips up to 30 s, video edit / extend, and audio-only references. Pick `"2.5"` for 1080p, for more references, or for a Draft preview. Video and audio reference URLs follow the same hosting rule as on `"2.5"`: account-hosted or `asset://`.
+
+```
+generate_video(prompt="...", model="2.5 Flash", resolution="720p", duration=12, generate_audio=True)
+generate_video(prompt="Extend the video: the drone keeps rising over the city at dusk", model="2.5 Flash", task_type="extend", reference_video_urls=["{account-hosted mp4}"], generate_audio=True)
+```
+
+---
+
 ## 3D Generation (`generate_3d` + `check_3d_status`)
 
 Generate 3D models from text and/or images using ModelArk's Hyper3D Gen2 or Hitem3d 2.0. **Async** — `generate_3d` returns a `task_id`; poll `check_3d_status` until `status` is `"succeeded"` or `"failed"`. Typical wall-clock is 2–8 minutes per model. ModelArk retains `file_url` for **7 days only** — download promptly.
@@ -399,6 +459,98 @@ Polling pattern: every ~15 seconds until `status` is `"succeeded"` or `"failed"`
 ```
 
 > **3D models are not pollable via `check_generation_status`** — use `check_3d_status`. Conversely, video task IDs / image visual IDs are not pollable via `check_3d_status`. Different backing tables.
+
+---
+
+## Audio Generation (`generate_audio` + `separate_audio_tracks`)
+
+Seed Audio 1.5 makes speech, music and sound effects, and splits a recording into separate tracks. Both tools are **async**: they return `{"visual_id": ..., "status": "pending"}` at once. Poll `check_generation_status(generation_id=visual_id)` every ~10–20 s until `status` is `succeeded` or `failed`. A long job can take several minutes, and a video dub about 10 minutes.
+
+**Don't confuse the tool with the flag.** The `generate_audio` *tool* makes a standalone audio file. `generate_video`'s `generate_audio` / `audio_sync` *parameter* only turns on a video clip's own soundtrack. To give a Seedance clip a specific voice line, make the line with the tool, then wire it into a Flows video `generatorNode`'s `reference_audio` (see *Audio nodes* in `flow-reference.md`).
+
+A succeeded audio result carries `asset_url` (the audio, or the first track), `duration_ms`, and when present `subtitle_url`, `video_url` and `tracks`. Audio results don't show on the image/video Visuals pages; find them with `list_visuals(type="audio")`.
+
+### `generate_audio` parameters
+
+Text-to-audio when no reference is given. Reference-to-audio otherwise: clone a voice from a clip, use a preset voice, dub or score a video, or voice an image.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `prompt` | string | — | What to say or make. For speech, write out the exact lines to be spoken. At most 10,000 characters; longer is refused, not truncated. | **Yes** |
+| `model` | string | `"Seed Audio 1.5"` | Audio model name; see `list_models` → `audioModels`. | No |
+| `reference_audio_urls` | string[] | — | Account-hosted wav/mp3 clips (a voice to clone, a style to match). Each clip 2–30 s and at most 15 MB; at most 180 s in total. | No |
+| `voices` | string[] | — | Preset voices, each `speaker://<SPEAKER_ID>` (see *Preset voices* below). `reference_audio_urls` and `voices` together count toward **at most 6** audio references. | No |
+| `reference_video_url` | string | — | One account-hosted mp4/mov to dub or score, 4–360 s, at most 200 MB. Billed at the video rate. | No |
+| `reference_image_url` | string | — | One account-hosted image to voice. **Can't be combined** with audio or video references. | No |
+| `output_format` | string | `"mp3"` | `"mp3"` or `"wav"`. | No |
+| `speech_rate` | int | `0` | Speaking speed, −50 to 100. | No |
+| `loudness_rate` | int | `0` | Loudness, −50 to 100. | No |
+| `pitch_rate` | int | `0` | Pitch in semitones, −12 to 12. | No |
+| `include_subtitles` | bool | `false` | Also return an SRT file (`subtitle_url`). | No |
+| `include_video` | bool | `false` | Also return the reference video with the new audio (`video_url`). Needs `reference_video_url`. | No |
+| `name` | string | — | Friendly name for the result. | No |
+
+### `separate_audio_tracks` parameters
+
+Splits one recording into up to 6 tracks. Each entry in `tracks` is `{url, type, description}`, where `type` is `speaker`, `sfx`, `bgm` or `composite`.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `audio_url` | string | — | Exactly one account-hosted wav/mp3, 2–360 s, at most 90 MB. The `asset_url` of an earlier `generate_audio` result works. | **Yes** |
+| `prompt` | string | — | What to separate, e.g. `"Split the voice from the background music"`. | **Yes** |
+| `model` | string | `"Seed Audio 1.5"` | Audio model name. | No |
+| `name` | string | — | Friendly name for the result. | No |
+
+### Constraints
+- **Every input URL must be account-hosted.** Bring a local file in with `create_media_upload` + `finalize_media_upload`; audio uploads are capped at 15 MB and video at 50 MB, below the model's own limits. You can also reuse an `asset_url` from an earlier result.
+- **`asset://` is refused** by both tools: Seed Audio can't read it. For an avatar-library voice, pass the voice's audio file instead. `file://` voices are refused too.
+- Output is at most **6 minutes** per request. A request outside any limit is refused before it runs, and nothing is charged.
+- ModelArk allows only 5 audio calls at once per account. When it's busy, a job waits for a slot for up to 10 minutes, then fails with "Audio generation is busy" and is not charged.
+
+### Pricing
+Billed per minute of the **actual output**, after the job finishes. A failed, refused or blocked job is not charged. List rates at launch, in USD per output minute:
+
+| Task | Rate | `pricesPerMinute` key |
+|---|---|---|
+| Generate (text, audio clips, voices or an image) | $0.15 | `audio` |
+| Generate with a reference video | $0.90 | `audio_video_ref` |
+| Separate tracks (summed across every returned track) | $0.05 | `audio_separation` |
+
+The live rates are in `list_models` → `audioModels[].pricesPerMinute`, and `usdPerCredit` converts them to credits. Pre-run estimates assume 1 minute of output for generation, and 2 tracks as long as the input for separation. Tell the user the real charge follows the actual length: a 1-minute clip split into voice + music bills about 2 minutes.
+
+### Preset voices (`speaker://`)
+`voices` takes premium preset voices from the Seed Speech TTS 2.0 voice list: https://docs.byteplus.com/en/docs/byteplusvoice/tts-voice-list. The ID is the part after `speaker://`, made of letters, digits, `_` and `-`. **Never invent an ID.** Display names often differ from IDs (the voice named "Blair" is `en_female_nadia_uranus_bigtts`), so copy the ID column.
+
+A starter list, copied from that page:
+
+| ID | Language | Voice |
+|---|---|---|
+| `speaker://en_female_stokie_uranus_bigtts` | American English | Stokie, female: trendy, casual, expressive |
+| `speaker://en_female_dacey_uranus_bigtts` | American English | Dacey, female: crisp, confident, engaging |
+| `speaker://en_male_tim_uranus_bigtts` | American English | Tim, male: clear, versatile, friendly mid-range |
+| `speaker://en_male_kevin_uranus_bigtts` | American English | Kevin, male: young, clear, fluent |
+| `speaker://zh_female_vv_uranus_bigtts` | Chinese | Vivi, female: youthful, vibrant |
+| `speaker://zh_female_xiaohe_uranus_bigtts` | Chinese | Mindy, female: gentle, soft-spoken |
+| `speaker://zh_male_m191_uranus_bigtts` | Chinese | Kian, male: steady, clear mid-range |
+| `speaker://zh_male_taocheng_uranus_bigtts` | Chinese | Cedric, male: steady, articulate |
+
+Only `zh_female_vv_uranus_bigtts` appears in Seed Audio's own examples. The others come from the TTS 2.0 list that the Seed Audio API points to. Before a long job with a new voice, run a short test line with it.
+
+### Workflow Pattern
+
+```
+1. generate_audio(prompt='A warm narrator says: "Welcome back to the studio."',
+                  voices=["speaker://en_male_tim_uranus_bigtts"]) → visual_id
+2. Poll check_generation_status(generation_id=visual_id) every ~10-20 s
+3. succeeded → asset_url (mp3), duration_ms; tell the user the charged length
+4. To voice a Seedance clip with it: on the Flows canvas, wire the audio into a
+   generatorNode's reference_audio (see flow-reference.md, Audio nodes)
+```
+
+```
+separate_audio_tracks(audio_url="{asset_url}", prompt="Split the voice from the background music")
+→ poll → tracks: [{url, type: "speaker"}, {url, type: "bgm"}]
+```
 
 ---
 
@@ -488,10 +640,10 @@ Clone a public web image into the user's account storage (≤10 MB; PNG/JPEG/Web
 
 ### `create_media_upload` / `finalize_media_upload`
 
-Direct upload of a local file (image ≤10 MB; video ≤50 MB; audio ≤15 MB). See tool descriptions for the 3-step flow. `finalize_media_upload` is the only source of the validated `asset_url`.
+Direct upload of a local file (image ≤10 MB; video ≤50 MB; audio ≤15 MB). See tool descriptions for the 3-step flow. `finalize_media_upload` is the only source of the validated `asset_url`. Audio uploads (wav/mp3) feed `generate_audio` / `separate_audio_tracks` and the Flows `audioNode`.
 
 ### `list_models`
-Returns all available models with their IDs, display names, and pricing. Call this first to see what's available.
+Returns all available models with their IDs, display names, and pricing. Call this first to see what's available. Audio models are listed in `audioModels`, each with `pricesPerMinute` (USD per output minute, keyed `audio` / `audio_video_ref` / `audio_separation`); `usdPerCredit` converts USD to credits.
 
 ### `get_credit_balance`
 Returns the current user's available credits along with `plan_slug` and `plan_credits_per_month`. Credits are the sole currency that gates generation — USD wallet balance is not exposed. Check before batch operations.
@@ -528,6 +680,8 @@ create_project(name="reverie-linkedin-mei")
 generate_image(prompt="...", project_name="reverie-linkedin-mei")
 ```
 
+To rename or delete a project, see **Project & Visual Management** below.
+
 ---
 
 ## Visual Lookup (`list_visuals`)
@@ -539,7 +693,7 @@ Find existing visuals the user wants to act on — typically before calling `cre
 | Parameter | Type | Default | Notes | Required |
 |-----------|------|---------|-------|----------|
 | `project_name` | string | — | Scope to one project (case-insensitive). Omit to search across all the user's projects. | No |
-| `type` | string | — | `"image"`, `"video"`, or `"llm"`. Omit for all types. | No |
+| `type` | string | — | `"image"`, `"video"`, `"audio"`, or `"llm"`. Omit for image, video and text results; audio is listed only with `type="audio"`. | No |
 | `search` | string | — | Substring match (case-insensitive) against the visual's **prompt, name, and slug**. | No |
 | `limit` | int | `20` | 1–100, most recent first. | No |
 
@@ -567,6 +721,51 @@ list_visuals(type="video", limit=10)
 ```
 
 > Use `list_visuals` instead of asking the user for an ID whenever they reference a visual by name, slug, or a description that maps to a prompt substring.
+
+---
+
+## Project & Visual Management
+
+Rename, move, delete and restore the user's projects and visuals — the same actions as the ProjectReverie `/projects`, `/visuals` and `/settings/trash` pages. Resolve names and ids first with `list_projects` / `list_visuals`; never ask the user for a raw id.
+
+| Tool | Parameters | What it does |
+|------|------------|--------------|
+| `rename_project` | `project_name`, `new_name` | Renames a project. `new_name` is 1–100 chars and unique per user. Returns the project's `id`, `name`, `slug`, `visual_count`. |
+| `delete_project` | `project_name` | Deletes a project. Its visuals go to **Trash** (recoverable), not destroyed. Returns `{"deleted": "<name>", "id": ...}`. |
+| `rename_visual` | `visual_id`, `name` | Renames a visual (image / video / text). `name` is 1–100 chars; the slug is re-derived from it. Returns the updated visual. |
+| `move_visual` | `visual_id`, `project_name` (optional) | Moves a visual into another project. Omit `project_name` to unfile it back into `"General"` (`folder_id` becomes `null`). Returns the updated visual. |
+| `delete_visual` | `visual_id` | Soft delete: moves the visual to Trash. It drops out of projects and `list_visuals`. Returns `{"trashed": "<id>", "name": ...}`. |
+| `list_trash` | `limit` (1–100, default 20), `page` (default 1) | Lists trashed visuals, most recent first. Returns `{"items": [...], "total", "page", "total_pages"}` with the same trimmed fields as `list_visuals`. |
+| `restore_visual` | `visual_id` | Restores a trashed visual. Returns the restored visual. |
+| `permanently_delete_visual` | `visual_id` | **Irreversible.** Deletes a visual that is already in Trash. Returns `{"permanently_deleted": "<id>"}`. |
+
+### Rules
+- **System projects are protected.** `"General"` and `"Enhance"` can't be renamed or deleted — the call returns an `error`. Tell the user instead of retrying.
+- **Confirm before deleting.** Ask the user before `delete_project`, and always before `permanently_delete_visual`. `delete_visual` is recoverable, but still say it went to Trash.
+- **Trash is a two-step delete.** `permanently_delete_visual` only works on items `list_trash` shows — call `delete_visual` first. To undo a delete, `list_trash` → `restore_visual`.
+- **Which id to pass.** `rename_visual` / `move_visual` / `delete_visual` take a visual's `id` **or slug** (from `list_visuals`). `restore_visual` / `permanently_delete_visual` take the `id` from `list_trash` — trashed visuals don't show up in `list_visuals`.
+- `project_name` is case-insensitive, as in the other project tools.
+- Errors come back as JSON with an `error` key; a visual the user doesn't own, or that isn't in Trash, returns `status_code` 404.
+
+### Typical chains
+
+**File a visual into a project the user names:**
+```
+list_visuals(search="harbor sunset")                    # → [{ id: "v_abc...", folder_id: null, ... }]
+move_visual(visual_id="v_abc...", project_name="reverie-linkedin-mei")
+```
+
+**Undo an accidental delete:**
+```
+list_trash(limit=20)                                    # → { items: [{ id: "v_abc...", name: "harbor-sunset", ... }], ... }
+restore_visual(visual_id="v_abc...")
+```
+
+**Empty one item from Trash (after the user confirms):**
+```
+delete_visual(visual_id="harbor-sunset")                # slug works here → { trashed: "v_abc...", ... }
+permanently_delete_visual(visual_id="v_abc...")         # trashed id only
+```
 
 ---
 
@@ -616,10 +815,17 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 - **Picking a video model**: default to `1.5 Pro` for audio + frame work; reach for `2.0 Pro` (or the cheaper `2.0 Pro-Fast`) when the user wants premium quality, 4K (2.0 Pro only), OR multiple style/character reference images (up to 9). Use `2.0 Mini` (up to 9 image refs, no audio) when cost matters more than premium quality. Default `audio_sync=true` unless the user asks for a silent clip — "make it say", "sings", and similar prompts imply audio is required.
 - **Frame vs reference**: if the user wants the video to literally start (or end) on a specific image, use `first_frame_url` / `last_frame_url`. If they want the model to take stylistic/character cues from images without locking them as frames, use `reference_image_urls` (2.0 Pro, 2.0 Pro-Fast, 2.0 Mini only). Never combine both in the same call.
 - **Video is async.** Always poll `check_generation_status` — do not assume instant results.
+- **Audio is async too, and billed by actual length.** `generate_audio` / `separate_audio_tracks` return a `visual_id` to poll; the charge follows the output length, not the estimate.
 - **Media inputs:** local file → `create_media_upload` / `finalize_media_upload`; web image → `import_image_url` (or rely on auto-clone). Never depend on hotlinked third-party CDNs for Visualfeed display.
 
 ---
 
+> Newer models (Seedream 5.5, Seedance 2.5 Flash) synced against backend 21beeaa (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`) on 2026-12-09.
+>
+> Audio Generation synced against backend 70410ba / ba0eda1 (projectreverie-backend#177) on 2026-12-09.
+>
+> Project & Visual Management synced against backend 132b841 (projectreverie-backend#169) on 2026-12-07.
+>
 > Synced against backend 6819202 on 2026-08-13. (The flow tool surface was first
 > synced from the standalone `nodeflow-mcp` repo at cf82821 on 2026-07-18 — that
 > was the repo's name then; it is Flows now, but the provenance stands.)

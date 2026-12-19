@@ -49,6 +49,7 @@ Deep prompt-crafting guides live under `prompts-guide/`. **Do not load these by 
 | Using Seedream 4.x / 5.x image models | `prompts-guide/seedream-4.0-4.5-prompt-guide.md`, then `prompts-guide/seedream-4.0-5.0-tutorial.md` for worked examples |
 | Using Seedream 5.0 Pro specifically | `prompts-guide/seedream-5.0-pro-tutorial.md`, plus `prompts-guide/seedream-5.0-pro-interactive-editing-guide.md` for coordinate/marker edits |
 | Asking about Seedream 3.0 prompting | `prompts-guide/seedream-3.0-prompt-guide.md` |
+| Generating video with Seedance 2.5 / 2.5 Flash / 2.6 (incl. video edit / extend) | `prompts-guide/seedance-2.5-prompt-guide.md` for prompt writing (written for 2.5 and 2.5 Flash; the tutorial points to it for 2.6 too), plus `prompts-guide/seedance-2.5-2.6-tutorial.md` for capabilities, task types and worked API examples on all three |
 | Generating video with Seedance 2.0 | `prompts-guide/seedance-2.0-prompt-guide.md`, plus `prompts-guide/seedance-2.0-tutorial.md` |
 | Generating video with Seedance 1.5 Pro | `prompts-guide/seedance-1.5-pro.md` |
 | Generating video with Seedance 1.0 Pro / Pro-Fast | `prompts-guide/seedance-1.0-pro.md` |

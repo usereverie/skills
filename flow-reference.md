@@ -133,6 +133,13 @@ convenience map, not the source of truth):
   frame**; `maxRefImages` = 0), `2.0 Pro` (up to 4K, 4–15s, audio,
   `maxRefImages` = 9), `2.0 Pro-Fast` (480/720p, audio), `2.0 Mini`
   (480/720p, no audio). `maxRefImages` is a **video-model-only** field.
+- Newer video `modelId`s: `2.6` (720p / 1080p / 4K, **no 480p**, no `draft`,
+  4–30s, audio, `taskType`, `maxRefImages` = 30), `2.5` (480p–4K, 4–30s, audio,
+  `draft`, `taskType`, `maxRefImages` = 30), `2.5 Flash` (480/720p, 4–30s,
+  audio, `taskType`, no `draft`, `maxRefImages` = 10). A new `2.6` node starts
+  at 720p. 1080p and 4K cost more — ask the user first; only one 4K video per
+  model renders at a time. Which to pick: see *Newer models* in
+  `mcp-reference.md`.
 - For `first_frame` chaining, pick a video model with first/last-frame support
   (all except `1.0 Pro-Fast`, which cannot emit a last frame).
 

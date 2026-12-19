@@ -157,6 +157,8 @@ Apply a targeted, instruction-based edit to an existing image (Seedream i2i mode
 | `model` | string | `"4.5"` | `"4.5"`, `"5.0"`, `"5.0-Lite"`, `"4.0"` (no `5.0-Pro` — not supported for i2i edits) | No |
 | `seed` | int | `null` | `-1` to `2147483647` for reproducibility | No |
 | `watermark` | bool | `false` | — | No |
+| `size` | string | `null` (the edit comes out at `"2K"`) | Output size level: `"2K"`, `"3K"`, `"4K"` on `4.5` / `5.0` / `5.0-Lite`; `"1K"`, `"2K"`, `"3K"`, `"4K"` on `4.0`; `"1K"`, `"1.5K"`, `"2K"` on `5.0-Pro` / `5.0-Flash` / `"5.5"`. The output keeps the source image's aspect ratio, fitted inside that size. `"5.5"` also takes `"3K"` and `"4K"`, which need `aspect_ratio` and cost more: see *Seedream `"5.5"`* below | No |
+| `aspect_ratio` | string | `null` | Only for `"5.5"` at `size="3K"` / `"4K"`, where it is required: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, `"21:9"` or `"4:5"`. Ignored at every other size | No |
 | `project_name` | string | `null` | Case-insensitive Studio project name (defaults to "General") | No |
 | `name` | string | `null` | Friendly name for the output visual | No |
 
@@ -339,28 +341,49 @@ These models take the same tools and parameters as the models above. This sectio
 
 ### Seedream `"5.5"` — `generate_image`, `edit_image`
 
-The newest Seedream. Like `5.0-Pro`, it makes one image per call, at 1K–2K. It differs from `5.0-Pro` in three ways: it makes transparent images from a text prompt alone, it splits an image into up to 29 layers, and it doesn't support interactive editing.
+The newest Seedream. Like `5.0-Pro`, it makes one image per call. It differs from `5.0-Pro` in four ways: it goes above 2K (`"3K"` and `"4K"`, up to 8,294,400 px), it makes transparent images from a text prompt alone, it splits an image into up to 29 layers, and it doesn't support interactive editing.
 
 | | `"5.5"` |
 |---|---|
 | Model id | `dola-seedream-5-5-261028` |
-| `resolution` | `"1K"`, `"1.5K"`, `"2K"`. No 3K or 4K. Output is capped at 4,624,220 px; ModelArk refuses anything under 921,600 px |
+| `resolution` (`generate_image`) | `"1K"`, `"1.5K"`, `"2K"`, `"3K"`, `"4K"`. `"1K"`–`"2K"` are capped at 4,624,220 px. `"3K"` is about 6.2–6.6 million px and `"4K"` 8.1–8.3 million px, up to the model's cap of 8,294,400 px (exact sizes below). ModelArk refuses anything under 921,600 px |
+| `aspect_ratio` at `"3K"` / `"4K"` | A fixed ratio is required: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, `"21:9"` or `"4:5"`. `"adaptive"` is refused at these two sizes (it works up to `"2K"`). Use `"3:2"` and `"2:3"` only at these two sizes |
+| `size` (`edit_image`) | `"2K"` when left out. At `"1K"`, `"1.5K"` and `"2K"` the output keeps the source image's aspect ratio and `aspect_ratio` is ignored. At `"3K"` and `"4K"`, pass `aspect_ratio` too (the same nine ratios); without it the call is refused. The output takes that ratio, so pick the one closest to the source image |
 | `batch_size` | **1 only**. Single-image model; don't pass batch params |
 | `reference_image_urls` | Up to 9 (the platform cap) |
 | `output_format` | `"png"` (the default on `5.5`) or `"jpeg"` |
 | `optimize_prompt` | Standard only. `"fast"` quietly runs as standard |
 | `background` | `"transparent"` returns a PNG with an alpha channel, from **text alone or with any number of references**. Unlike `5.0-Pro` / `5.0-Flash`, no input needs an alpha channel. `output_format` must be omitted or `"png"`. Left out or set to `"opaque"`, the image is opaque: the backend sends `opaque` for you, because ModelArk's own default (`auto`) can return alpha unasked. `"auto"` is not accepted |
-| `edit_image(mode="layers")` | Base image + up to **29** layers (16 on `5.0-Pro` / `5.0-Flash`). Same return shape and restacking rules as *Decompose into layers*. Not combinable with `background` |
+| `edit_image(mode="layers")` | Base image + up to **29** layers (16 on `5.0-Pro` / `5.0-Flash`). Same return shape and restacking rules as *Decompose into layers*. A split is **at most `"2K"`**: with `size` left out it is sized from the source image, and `size="3K"` / `"4K"` is refused. Not combinable with `background` |
 | Interactive editing (`<point>` / `<bbox>` tags) | **Not supported**. Use `5.0-Pro` or `5.0-Flash` |
 | `seed` / `guidance_scale` | Rejected, as on every current Seedream |
-| List price (USD) | $0.020 per output image up to 2,601,123 px (every 1K and 1.5K size), $0.035 above (2K), **plus $0.008 per input image** (references and the `edit_image` source; none are free). In a layer split, every output image (base + each layer) bills at its own size tier |
+| List price (USD) | Three tiers per output image, by its pixel count: $0.020 up to 2,601,123 px (every `"1K"` and `"1.5K"` size), $0.035 up to 4,624,220 px (`"2K"`), **$0.079 above that (every `"3K"` and `"4K"` size)**. **Plus $0.008 per input image** (references and the `edit_image` source; none are free). In a layer split, every output image (base + each layer) bills at its own size tier, and a split never reaches the $0.079 tier. `list_models` shows the tiers as `pricePerUnit` plus `priceTiers`: each entry is the price of an output of more than `abovePixels` |
 | Rate limit | 50 images per minute per account by default (since 2026-12-01). A layer split reserves 30 of those up front and returns what it doesn't use, so two splits in one minute can hit the limit. Space them out |
+
+Exact output sizes at `"3K"` and `"4K"` (width×height in px):
+
+| `aspect_ratio` | `"3K"` | `"4K"` |
+|---|---|---|
+| `"1:1"` | 2560×2560 | 2880×2880 |
+| `"16:9"` | 3328×1872 | 3840×2160 |
+| `"9:16"` | 1872×3328 | 2160×3840 |
+| `"4:3"` | 2944×2208 | 3296×2472 |
+| `"3:4"` | 2208×2944 | 2472×3296 |
+| `"3:2"` | 3120×2080 | 3504×2336 |
+| `"2:3"` | 2080×3120 | 2336×3504 |
+| `"21:9"` | 3864×1656 | 4368×1872 |
+| `"4:5"` | 2272×2840 | 2560×3200 |
+
+**Ask before choosing `"3K"` or `"4K"`. They cost more.** Both bill at $0.079 per image at list price: about 2.3× a `"2K"` image ($0.035) and about 4× a `"1K"` one ($0.020). `"3K"` and `"4K"` cost the same, so the choice between those two is about pixel size, not price. Stay at `"2K"` or below unless the user asks for a larger image; when they do, tell them the difference and let them choose.
 
 Pick `"5.5"` for transparent assets made from a prompt (stickers, logos, cut-out product shots) and for layer splits with many elements. For a cheaper single image, pick `5.0-Flash`. To point at a region with `<point>` / `<bbox>`, pick `5.0-Pro`.
 
 ```
 generate_image(prompt="Flat vector sticker of a red fox, thick white outline", model="5.5", resolution="1K", background="transparent")
 edit_image(prompt="Split the title text and each product from the background", image_url="{url}", model="5.5", mode="layers")
+# Above 2K, after the user has agreed to the higher price:
+generate_image(prompt="Wide product hero shot on a marble counter, soft window light", model="5.5", resolution="4K", aspect_ratio="16:9")
+edit_image(prompt="Change the background to a beach at sunset", image_url="{url}", model="5.5", size="4K", aspect_ratio="16:9")
 ```
 
 ### Seedance `"2.6"` and `"2.5 Flash"` — `generate_video`
@@ -841,6 +864,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> Seedream 5.5 at 3K / 4K (sizes, pixel caps, the $0.079 tier, the 2K limit and 29-layer count of a layer split) and `edit_image`'s `size` / `aspect_ratio` synced against backend 95db239 (`app/mcp/server.py`, `app/utils/model_registry.py`, `app/services/seededit_service.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; the feature landed in projectreverie-backend#184) on 2026-12-20.
+>
 > Seedance 2.6, and the Seedance 2.5 / 2.5 Flash rows next to it (4K on 2.5 included), synced against backend 95db239 (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`, `app/services/seedance_4k_gate.py`; projectreverie-backend#192) on 2026-12-20.
 >
 > Newer models (Seedream 5.5, Seedance 2.5 Flash) synced against backend 21beeaa (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`) on 2026-12-09.

@@ -172,6 +172,8 @@ Apply a targeted, instruction-based edit to an existing image (Seedream i2i mode
 
 Generate videos from text prompts using Seedance models. Video generation is **async** — you get a `task_id` back and must poll `check_generation_status` (the unified status tool — works for video task IDs and image visual IDs). Note the parameter name: `check_generation_status` takes `generation_id`, not `task_id` — pass the `task_id` value there.
 
+> **A talking avatar reading a script?** For subtitles (SRT) spoken by one avatar, one clip per segment, use the Avatar Generator tools (see *Avatar Generator* below), not `generate_video` clip by clip.
+
 > **Audio default:** Videos should be generated **with audio** by default. Pass `audio_sync=true` and use an audio-capable model (`1.5 Pro`, `2.0 Pro`, `2.0 Pro-Fast`) unless the user explicitly asks for a silent / no-audio video. This is especially important when the prompt contains speech cues like "make it say", "says", "speaks", "narrates", "sings", "voiceover", or references music, dialogue, or sound effects. Audio doubles generation cost (2x) — mention this once when the user's prompt is expensive or ambiguous, but don't ask permission for every clip.
 
 ### Parameters
@@ -434,6 +436,265 @@ generate_video(prompt="...", model="2.5 Flash", resolution="720p", duration=12, 
 ```
 
 For prompt writing on these three models, see `prompts-guide/seedance-2.5-prompt-guide.md` and `prompts-guide/seedance-2.5-2.6-tutorial.md` (load them only when the user asks for prompt help).
+
+---
+
+## Avatar Generator (`get_avatar_options` → `estimate_avatar_job` → `create_avatar_job`)
+
+The Avatar Generator turns subtitles (SRT text) into one talking-avatar video clip per subtitle segment, all with the same avatar. It runs as a **job**: the server splits the subtitles into clips, generates them `parallelism` at a time, charges each clip as it is generated, and files the finished clips into a project.
+
+**Use it when** the user has a script or subtitles for one avatar to speak, e.g. "a talking avatar reading this script" or "turn this SRT into avatar clips". **Don't** call `generate_video` once per line for this, and don't build a flow for it: the job does the segmentation, keeps the same avatar and voice in every clip, and lets the user redo single clips. For one talking clip with no subtitles, `generate_video` is still the right tool.
+
+Eleven tools, all on the main `reverie` connection:
+
+| Tool | What it does | Spends credits |
+|---|---|---|
+| `get_avatar_options` | Lists the models, resolutions, voices and limits a job can use | No |
+| `estimate_avatar_job` | Prices a job and shows how the subtitles split into clips | No |
+| `create_avatar_job` | Starts the job | **Yes** |
+| `list_avatar_jobs` | Lists the user's jobs, newest first | No |
+| `get_avatar_job` | One job: status, clip counts, credits spent, zip | No |
+| `list_avatar_clips` | A job's clips in subtitle order, with each finished clip's video URL | No |
+| `estimate_avatar_regenerate` | Prices regenerating clips | No |
+| `regenerate_avatar_clips` | Generates clips again, or retries failed ones | **Yes** |
+| `lock_avatar_clips` | Locks finished clips so a regenerate skips them, or unlocks them | No |
+| `cancel_avatar_job` | Stops a job; its queued clips are cancelled and never charged | No |
+| `get_avatar_job_zip` | One zip of the job's finished clips | No |
+
+### Order of calls
+
+```
+1. get_avatar_options()                 → models, resolutions, voices, limits
+2. Pick the avatar with the user        → an asset:// image (see "The avatar" below)
+3. estimate_avatar_job(srt, model, resolution[, voice_id])
+                                        → clip_count, credits, needs_confirmation
+4. Show the user the clip count and the credits. Create only once they agree.
+5. create_avatar_job(srt, model, resolution, avatar_uri,
+                     expected_credits=<credits from step 3>,
+                     client_request_id=<a new UUID>, ...)
+                                        → the job, status "running", job_url
+6. get_avatar_job(job_id) every 15-30 s while status is "running"
+7. list_avatar_clips(job_id)            → each finished clip's asset_url
+   get_avatar_job_zip(job_id)           → one zip of the finished clips
+```
+
+After the job: `lock_avatar_clips` the takes the user likes, `estimate_avatar_regenerate` + `regenerate_avatar_clips` to redo the rest, `cancel_avatar_job` to stop a job that is still running.
+
+### Money rules
+
+1. **Always show `estimate_avatar_job`'s credits first.** Run it before every `create_avatar_job` and show the user the clip count and the credits. The server does the segmentation (short cues are merged, long ones are split to fit the model's clip length), so the clip count can differ from the number of subtitle cues. Create only once the user agrees.
+2. **`expected_credits` is the estimate's figure.** Pass the `credits` that `estimate_avatar_job` returned, never a number of your own. If the price has moved since, the job is refused with 409 `estimate_changed` and the new figure: show the user the new figure, then call again with it.
+3. **`confirmed_large=true` only after the user agrees.** An estimate with `needs_confirmation: true` (at or above `confirm_threshold_credits` from `get_avatar_options`) is a large job. Ask the user about that figure, then create with `confirmed_large=true`. Without it the job is refused with 409 `confirm_required`. Never pass it to get past the refusal on your own.
+4. **A new `client_request_id` for each job.** Use a new unique id (a UUID) for each job you mean to start. Send the same id again only to retry the same call, e.g. after a timeout. A repeat returns the job the first call made and never starts or charges a second one, so a reused id does **not** create a job from new arguments.
+5. **`replayed: true` means no new job was made.** The result is the job an earlier call with that `client_request_id` created. Don't tell the user a second job started, and don't expect new arguments to have applied.
+6. **Each clip is charged as it is generated**, not the whole job up front. `cancel_avatar_job` stops the clips that have not started, and those are never charged. Clips already running finish and are charged.
+7. **A refused call creates nothing and charges nothing.** Both estimate tools spend nothing. A voice does not change the price.
+8. **Regenerating has the same rules and no retry key.** See `regenerate_avatar_clips` below before repeating one of its calls.
+
+### The avatar and the voice
+
+The avatar is an `asset://` image, passed as `avatar_uri`. Three sources:
+
+- a preset digital character: `list_digital_characters`;
+- one of the user's verified people: `list_private_assets`;
+- one of the user's private characters: `list_private_assets(library="characters")`.
+
+Show the candidates and let the user pick, as for any human subject in video (see *Human subjects in video* above).
+
+The voice is optional (`voice_id`):
+
+- a library voice: a `voices[].id` from `get_avatar_options`. Each voice has `name`, `description`, `gender`, `age_band`, `tone`, `language`, `sample_url` and `duration_ms`;
+- a voice of one of the user's own characters: a `private_voices[].id`. It is an `asset://` voice id and works **only** with the avatars listed in its `avatar_uris`;
+- left out: Auto, the model picks a voice.
+
+A voice needs a model whose `max_reference_audios` is above 0. A model with 0 can't take one.
+
+### `get_avatar_options`
+
+No arguments. Returns:
+
+| Field | Meaning |
+|---|---|
+| `models[]` | `name`, `label`, `resolutions`, `max_reference_audios` (0 = the model can't take a voice) |
+| `default_model`, `default_resolution` | What to suggest when the user has no preference |
+| `max_parallelism` | The plan's limit on clips generated at once |
+| `confirm_threshold_credits` | A job or a regenerate estimated at or above it needs `confirmed_large=true` |
+| `voices[]` | Library voices (fields above) |
+| `private_voices[]` | Voices of the user's own characters (`id`, `avatar_uris`) |
+
+Take `model` and `resolution` from this result. Don't assume the `generate_video` model list applies.
+
+### `estimate_avatar_job`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `srt` | string | The raw SRT text. | **Yes** |
+| `model` | string | A `models[].name` from `get_avatar_options`, e.g. `"2.0 Pro-Fast"`. | **Yes** |
+| `resolution` | string | One of that model's `resolutions`, e.g. `"720p"`. | **Yes** |
+| `voice_id` | string | Optional voice to check against the model. It does not change the price. | No |
+
+Returns `clips` (each with `position`, `start_ms`, `end_ms`, `text`, `duration_s`, `credits`, `cue_indices`), `clip_count`, `credits` (the total: this is `expected_credits`), `needs_confirmation` and `warnings` (e.g. empty cues dropped).
+
+On failure it returns `status_code` and `error`: 422 with `errors[{line, message}]` for subtitles that can't be read, or a `detail` saying the model, resolution or voice isn't available.
+
+### `create_avatar_job`
+
+Returns at once with the job `running`. Poll `get_avatar_job`.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `srt` | string | — | The raw SRT text, the same text that was estimated. | **Yes** |
+| `model` | string | — | A `models[].name` from `get_avatar_options`. | **Yes** |
+| `resolution` | string | — | One of that model's `resolutions`. | **Yes** |
+| `avatar_uri` | string | — | The avatar's `asset://` image. | **Yes** |
+| `expected_credits` | int | — | The `credits` that `estimate_avatar_job` returned (money rule 2). | **Yes** |
+| `client_request_id` | string | — | A new UUID for each job; the same one only for a retry (money rule 4). | **Yes** |
+| `voice_id` | string | Auto | A `voices[].id`, or a `private_voices[].id` (only with an avatar in its `avatar_uris`). Needs a model with `max_reference_audios` above 0. | No |
+| `generate_audio` | bool | `true` | `false` makes silent clips in which the avatar still mouths the line. It can't be combined with a voice. This is a parameter of the job, not the `generate_audio` tool. | No |
+| `ratio` | string | `"adaptive"` | `"adaptive"` (follows the avatar image), `"9:16"`, `"16:9"`, `"1:1"`, `"3:4"` or `"4:3"`. | No |
+| `shot` | string | `"close_up"` | `"close_up"` or `"medium_close_up"` (from the chest up). | No |
+| `camera` | string | `"auto"` | `"auto"` or `"fixed"` (a still camera in every clip). | No |
+| `style_instruction` | string | — | Visual direction added to every clip, e.g. lighting or background. 200 characters at most. | No |
+| `project_name` | string | `"General"` | Project to file the clips into (case-insensitive, from `list_projects`). | No |
+| `parallelism` | int | `1` | Clips generated at once, at most `max_parallelism` from `get_avatar_options`. | No |
+| `confirmed_large` | bool | — | `true` only after the user has agreed to an estimate with `needs_confirmation: true` (money rule 3). | No |
+
+Returns the job: `id`, `status`, `clip_count`, `estimated_credits`, `credits_spent`, `counts`, `avatar`, `voice`, the settings above, `zip_status`, `job_url` (its page in ProjectReverie) and `replayed`.
+
+Failures come back as `status_code` and `error` (`detail`, and for the coded ones `code` and `credits`):
+
+| Status | `code` | What to do |
+|---|---|---|
+| 409 | `estimate_changed` | The price moved. Show the user the new `credits`, then call again with it. |
+| 409 | `confirm_required` | A large job. Ask the user, then call again with `confirmed_large=true`. |
+| 402 | `insufficient_credits` | Not enough credits (`available_credits` says how many there are). Tell the user. |
+| 403 | — | The account may not generate, e.g. it is suspended. `detail` says why. Don't retry. |
+| 422 | — | Subtitles, a model, a voice, an avatar or a parallelism that can't be used. Fix the argument. |
+
+### `list_avatar_jobs`
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `limit` | int | 10 | Jobs per page, 1–100. |
+| `offset` | int | 0 | Jobs to skip, for the next page. |
+
+Returns `items` (`id`, `status`, `avatar_name`, `voice_name`, `model`, `resolution`, `clip_count`, `counts` by clip status, `created_at`), `total`, `offset` and `limit`.
+
+### `get_avatar_job`
+
+`get_avatar_job(job_id)`: `job_id` is the job's `id`, from `create_avatar_job` or `list_avatar_jobs`. Poll it every 15–30 seconds while `status` is `"running"`. A clip takes a minute or more, and a job runs `parallelism` clips at a time.
+
+Returns `id`, `status`, `counts` (`queued`, `running`, `done`, `failed`, `cancelled`, `locked`), `clip_count`, `estimated_credits`, `credits_spent` (the credits charged so far), `avatar`, `voice`, the job's settings, `zip_status`, `zip_url` (when the zip is ready) and `job_url`. A job that isn't the user's, or doesn't exist, comes back as 404 (`status_code`).
+
+| Job `status` | Meaning |
+|---|---|
+| `running` | Clips are still queued or generating. Keep polling. |
+| `done` | Every clip finished. |
+| `partial` | Some clips finished; others failed or were cancelled. |
+| `failed` / `cancelled` | No clip finished. |
+
+| `zip_status` | Meaning |
+|---|---|
+| `none` | No zip has been built. |
+| `building` | A build is running. |
+| `ready` | `zip_url` is set. |
+| `stale` | Clips changed since the zip was built. |
+| `failed` | The build failed. |
+
+### `list_avatar_clips`
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `job_id` | string | — | The job's `id`. Required. |
+| `limit` | int | 50 | Clips per page, 1–200. |
+| `offset` | int | 0 | Clips to skip, for the next page. |
+
+Returns `items`, `total`, `offset` and `limit`, in subtitle order. Each clip has `id`, `position`, `text`, `duration_s`, `status` (`queued` / `running` / `done` / `failed` / `cancelled`), `locked`, `generation_count`, `visual_id`, `asset_url` (the video, once done), `poster_url`, `error_code` and `error_message` (when failed), `estimated_credits` and `credits_charged` (summed over every take).
+
+A finished clip is also a visual in the job's project, so `list_visuals` finds it too.
+
+### `estimate_avatar_regenerate`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `job_id` | string | The job's `id`. | **Yes** |
+| `clip_ids` | string[] | Clip ids from `list_avatar_clips`. Left out: prices every clip of the job. | No |
+
+Returns `new` (the clips that would run again: done, failed or cancelled ones that aren't locked), `skipped_locked`, `skipped_busy` (queued or running clips, left alone) and `credits` (this is `expected_credits` for `regenerate_avatar_clips`).
+
+Failures: 422 `model_unavailable` when the job's model has been switched off since the job was created (its clips can't be generated again: start a new job), 404 for a job or clip that isn't the user's.
+
+### `regenerate_avatar_clips`
+
+Generates clips again, or retries failed ones. Run `estimate_avatar_regenerate` with the same `clip_ids` first and show the user the credits.
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `job_id` | string | The job's `id`. | **Yes** |
+| `expected_credits` | int | The `credits` that `estimate_avatar_regenerate` returned for the same `clip_ids`. A different price is refused with 409 `estimate_changed` and the new figure. | **Yes** |
+| `clip_ids` | string[] | Clip ids from `list_avatar_clips`. Left out: regenerates **every** clip that isn't locked or busy. | No |
+| `confirmed_large` | bool | `true` only after the user has agreed to an estimate at or above `confirm_threshold_credits`. | No |
+
+- A new take replaces the clip's video (the old one stays in the project) and is charged **on top of** the earlier takes.
+- Locked clips are never regenerated, and queued or running clips are left alone. Both are reported as skipped, not as an error.
+- A finished or cancelled job starts running again, so poll `get_avatar_job` as after a create.
+- **There is no `client_request_id` here.** Repeating the call while the clips are still queued or running queues nothing (`new: 0`). Once they have finished, the same call generates and charges them again. Before repeating a call that may have gone through, check `list_avatar_clips`.
+
+Returns what was queued: `new`, `skipped_locked`, `skipped_busy` and `credits`. `new: 0` means nothing ran and nothing is charged.
+
+Failures: 409 `estimate_changed` / `confirm_required` (with `credits`), 402 `insufficient_credits`, 422 `model_unavailable` (the job's model has been switched off: start a new job instead), 403 when the account may not generate, 404 for a job or clip that isn't the user's.
+
+### `lock_avatar_clips`
+
+Lock the takes the user is happy with before regenerating the rest. Only a finished (`done`) clip can be locked. Unlocking always works.
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `job_id` | string | The job's `id`. | **Yes** |
+| `locked` | bool | `true` to lock, `false` to unlock. | **Yes** |
+| `clip_ids` | string[] | Clip ids from `list_avatar_clips`. Left out: every clip. With `locked=true` that locks all the finished ones. | No |
+
+Returns `changed`: how many clips changed state. Named clips that aren't finished are skipped, not an error. 404 (`status_code`) for a job or clip that isn't the user's.
+
+### `cancel_avatar_job`
+
+`cancel_avatar_job(job_id)` stops a job. Its queued clips are cancelled and never charged. Clips already running finish and are charged, because the provider already has them. A job that isn't running is returned unchanged. Cancelled clips can be run later with `regenerate_avatar_clips`.
+
+Returns the job, as `get_avatar_job` does. `status` stays `"running"` until the clips in flight finish, then becomes `"partial"` (some clips finished, some were cancelled), `"cancelled"` (none finished) or `"done"` (nothing was left to cancel).
+
+### `get_avatar_job_zip`
+
+`get_avatar_job_zip(job_id)` gets one zip of the job's finished clips, and builds it if needed.
+
+- A zip that is ready comes back at once: `zip_status: "ready"` and `zip_url` (the download link).
+- Otherwise the call starts the build (`zip_status: "building"`), also for a zip made before clips were regenerated. Then poll `get_avatar_job` every 10–20 seconds until its `zip_status` is `"ready"` (`zip_url` is set) or `"failed"`.
+- Calling it again after `"failed"` starts the build over. Retry once, then tell the user. Don't loop.
+- For a single clip, use its `asset_url` from `list_avatar_clips` instead.
+
+Failures: 409 `not_done` when no clip has finished yet, 404 for a job that isn't the user's, 503 when the build couldn't be started.
+
+### Example
+
+```
+get_avatar_options()
+# → models[] (name, resolutions, max_reference_audios), max_parallelism,
+#   confirm_threshold_credits, voices[], private_voices[]
+
+estimate_avatar_job(srt="{the SRT text}", model="2.0 Pro-Fast", resolution="720p")
+# → clip_count: {N}, credits: {C}, needs_confirmation: false
+# Tell the user: "{N} clips, {C} credits. Go ahead?"  Wait for the answer.
+
+create_avatar_job(srt="{the same SRT text}", model="2.0 Pro-Fast", resolution="720p",
+                  avatar_uri="asset://asset-…", expected_credits={C},
+                  client_request_id="{a new UUID}", project_name="Launch video")
+# → {id: "{job_id}", status: "running", replayed: false, job_url: "…"}
+
+get_avatar_job(job_id="{job_id}")        # every 15-30 s until status is no longer "running"
+list_avatar_clips(job_id="{job_id}")     # asset_url per finished clip
+get_avatar_job_zip(job_id="{job_id}")    # one zip; poll get_avatar_job for zip_status "ready"
+```
+
+`"2.0 Pro-Fast"` and `"720p"` are only examples: take the model and the resolution from `get_avatar_options`, and the clip count and the credits from the estimate.
 
 ---
 
@@ -864,6 +1125,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> Avatar Generator (the 11 `*_avatar_*` tools, their arguments, results, errors and money rules) synced against backend d435aa0 (`app/mcp/server.py`, "Avatar Generator" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
 > Seedream 5.5 at 3K / 4K (sizes, pixel caps, the $0.079 tier, the 2K limit and 29-layer count of a layer split) and `edit_image`'s `size` / `aspect_ratio` synced against backend 95db239 (`app/mcp/server.py`, `app/utils/model_registry.py`, `app/services/seededit_service.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; the feature landed in projectreverie-backend#184) on 2026-12-20.
 >
 > Seedance 2.6, and the Seedance 2.5 / 2.5 Flash rows next to it (4K on 2.5 included), synced against backend 95db239 (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`, `app/services/seedance_4k_gate.py`; projectreverie-backend#192) on 2026-12-20.

@@ -25,6 +25,7 @@ For concrete generation requests, read `mcp-reference.md` first (parameter table
 - `generate_video`
 - `generate_text`
 - `generate_audio` / `separate_audio_tracks` (Seed Audio 1.5: speech, music, sound, and track separation; poll with `check_generation_status`)
+- Avatar Generator: `get_avatar_options` → `estimate_avatar_job` → `create_avatar_job`, then `get_avatar_job` / `list_avatar_clips` / `get_avatar_job_zip` (a talking avatar speaking a script: subtitles in, one clip per segment, the same avatar throughout; see *Avatar Generator* in `mcp-reference.md`, and always show the user the estimate's credits before creating)
 - Media: `import_image_url` (web images) or `create_media_upload` / `finalize_media_upload` (local files)
 - project helpers such as `create_project` / `list_projects` when needed
 - project & visual management: `rename_project` / `delete_project`, `rename_visual` / `move_visual` / `delete_visual`, and Trash via `list_trash` / `restore_visual` / `permanently_delete_visual` (see *Project & Visual Management* in `mcp-reference.md`; confirm with the user before deleting)
@@ -32,6 +33,8 @@ For concrete generation requests, read `mcp-reference.md` first (parameter table
 **Web / product-page images:** call `import_image_url` (or pass the URL and let MCP auto-clone) — do not expect Visualfeed to display a hotlinked third-party CDN URL.
 
 **Iteration on an existing image visual** (e.g. *"try the same shot at sunset"*, *"regenerate, more dramatic"*) → prefer **`create_variant`**, not a fresh `generate_image`. See the `create_variant` section in `mcp-reference.md`.
+
+**A talking avatar reading a script** (subtitles / SRT in, one clip per segment, one avatar) → the **Avatar Generator** tools, not `generate_video` clip by clip and not a flow. See *Avatar Generator* in `mcp-reference.md`.
 
 **Structured work** (chains, model/prompt comparisons, multi-clip video, a reusable pipeline) → read *Flows — when to use the canvas* below **before** reaching for a direct tool.
 

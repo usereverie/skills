@@ -16,6 +16,8 @@ Build left → right by stage: **sources → processors → generators → sinks
    their sizes / ratios / resolutions / durations. Never invent an id.
 3. `flow_create_workspace` (or pick one from `flow_list_workspaces`). For a
    ready-made flow instead of an empty canvas, see *Start from a preset* below.
+   To try a variation of a flow the user already has, copy it first with
+   `flow_duplicate_workspace` and work on the copy: see *Copy a flow* below.
 4. Build the **whole graph in one `flow_apply_batch`** (add + connect ops
    together — fewer round-trips than `flow_add_node` / `flow_connect`
    one at a time), **omitting positions**. Fix mistakes with
@@ -24,13 +26,136 @@ Build left → right by stage: **sources → processors → generators → sinks
    editing, before you run.
 6. `flow_run_and_wait(workspace_id, timeout_s=300)` — use 600+ for video.
    Or `flow_run` + poll `flow_run_status`; fetch assets with
-   `flow_get_results`.
+   `flow_get_results`. Both run the whole graph unless you pass `from_node_id`
+   or a `scope_mode`: see *Run part of a graph* below.
 7. Report result URLs. **Iterate, never rebuild:** `flow_update_node`, then
    re-run with `from_node_id` — which runs **that node only, never its
    downstream**, so re-run each downstream generator individually, in order.
    A plain run re-runs and **re-bills every generator in the workspace**,
-   finished ones included. Before every re-run, `flow_get_graph` to pick up
-   the user's manual canvas edits.
+   finished ones included. To redo one output together with what feeds it, use
+   a scoped run (`scope_mode="section"` or `"refresh"`) instead. Before every
+   re-run, `flow_get_graph` to pick up the user's manual canvas edits.
+
+## Run part of a graph
+
+`flow_run` and `flow_run_and_wait` take the same three optional arguments. They
+pick what runs, the way the canvas's Steps view does:
+
+| Param | Type | Default | Description |
+|---|---|---|---|
+| `scope_mode` | string | `"canvas"` | `"canvas"`, `"all"`, `"section"` or `"refresh"` |
+| `section_source_node_id` | string | none | For `"section"` and `"refresh"`: the node whose output you want. It must be wired into a `previewNode`. A full id or an unambiguous id prefix (8+ characters) |
+| `section_source_handle` | string | none | For `"section"` and `"refresh"`: the `sourceHandle` of that node's wire into the Preview, as `flow_get_graph` shows it. Leave it out when the wire has none |
+
+A node that runs is charged again at its usual price, and a node that doesn't
+run costs nothing. So the mode decides the bill:
+
+| `scope_mode` | What runs |
+|---|---|
+| `"canvas"` (default) | The whole graph, finished nodes included. With `from_node_id`: that node only |
+| `"all"` | Every node wired into a Preview, and everything upstream of those. A node that feeds no Preview is left out. Nothing is reused |
+| `"section"` | The one output you name and what is upstream of it. An upstream node that is wired into a Preview of its own and already has a result is **reused**: it doesn't run, and neither does anything above it |
+| `"refresh"` | The one output you name and everything upstream of it, all generated again |
+
+The nodes that run are the ones that do work: generators, the LLM nodes, the
+Text Iterator, `lastFrameNode`, `stitchNode`, `finalizeNode`, `layersNode` and
+the audio nodes. Source nodes (`textNode`, `imageNode`, `videoNode`,
+`audioNode`) and Previews never run.
+
+### Rules
+- **Pick the smallest run that does the job.** One node changed and its inputs
+  are fine: `from_node_id`. One output and what feeds it: `"section"`.
+  `"refresh"` only when the upstream results have to be made again, because it
+  re-bills every one of them.
+- **`"section"` reuses a result as it stands.** A reused node is one with a
+  result and no error. Nothing checks whether that node was edited since. If
+  you changed an upstream node that has a Preview of its own, run that node
+  first (`from_node_id`) or use `"refresh"`.
+- **`"section"` reuses only nodes wired into a Preview.** An upstream node with
+  no Preview of its own (say a Prompt Enhancer between the text and the
+  generator) runs again every time, and is billed. The output you name always
+  runs.
+- **The target is one Preview wire.** `section_source_node_id` and
+  `section_source_handle` have to match a wire into a Preview in the saved
+  graph, and the node has to be one that runs. Read them from `flow_get_graph`.
+  A target that matches nothing is refused; it is never widened to the whole
+  graph.
+- **Don't pass `from_node_id` with a scope.** Both apply, so the run is that one
+  node, and only when the scope includes it.
+- **What a scoped run returns.** `flow_run` adds `scopeNodeIds` (the nodes this
+  run covers, in running order) and `reusedSectionNodeIds` (the upstream nodes
+  whose results were reused; empty for `"all"` and `"refresh"`) next to
+  `taskIds`. `flow_run_and_wait` returns what it always does: `status`, `nodes`
+  and `credits_used`.
+
+### Errors
+Both come back before anything starts, so nothing is billed:
+
+```json
+{"error": "invalid_scope", "reason": "Section target is not present in the current graph"}
+```
+
+| `reason` | What to fix |
+|---|---|
+| `scope_mode must be one of: canvas, all, section, refresh` | The mode's spelling |
+| `Section target is not present in the current graph` | No wire from that node and handle into a Preview, or no `section_source_node_id` at all. Read the graph again |
+| `Section output is not produced by a runnable node` | The target is a source node (e.g. a `textNode` on a Preview). Name the node that makes the output |
+| `Circular dependency—fix in canvas` | The graph has a loop around the target |
+
+```json
+{"error": "scope_busy", "reason": "A run already includes work required by this section."}
+```
+
+A run that is still working covers one of this scope's nodes. Wait for it
+(`flow_run_status`), then call again.
+
+A `section_source_node_id` that matches no node is answered as any unknown node
+id is: `not_found`, with `"field": "section_source_node_id"`.
+
+### Example
+
+```
+flow_get_graph(workspace_id="{workspace_id}")
+# → edges[]: {source: "{generator_id}", sourceHandle: null, target: "{preview_id}", …}
+
+flow_run_and_wait(workspace_id="{workspace_id}", scope_mode="section",
+                  section_source_node_id="{generator_id}", timeout_s=600)
+# runs that generator and what feeds it; other Preview-wired results upstream are reused
+```
+
+## Copy a flow
+
+`flow_duplicate_workspace(workspace_id, name=None)` copies one of the user's
+flows into a new workspace, like **Duplicate** on the Flows page. Call it before
+you try a variation, then edit and run the copy, so the original stays as the
+user left it.
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `workspace_id` | string | yes | The flow to copy |
+| `name` | string | no | Name of the copy. Default: `<name> (copy)`, or `<name> (copy 2)`, `(copy 3)`, … when that name is taken |
+
+- **What is copied:** the same nodes, wires and results, into the same folder
+  (project) as the source. Locks on a Split into Layers node come along. Run
+  state does not (`isRunning`, `error`, `progress`, uploads).
+- **Node ids stay the same; the workspace id is new.** Pass the copy's `id` as
+  `workspace_id` on every call after this one, or you are editing the original.
+- **Copying generates nothing.** Credits are spent when the copy runs. A plain
+  run re-bills every generator, the ones with a copied result included (see
+  *The loop*, step 7), so re-run only what you changed.
+- **Returns** the new workspace, in the shape `flow_create_workspace` returns:
+  `id`, `name`, `folder_id`, `thumbnail_url`, `node_count`, `created_at`,
+  `updated_at`. The graph is not in the result: read it with `flow_get_graph`.
+- A `workspace_id` that isn't one of the user's flows makes no copy:
+
+```json
+{"error": "not_found", "reason": "workspace {workspace_id} not found", "field": "workspace_id"}
+```
+
+**A copy or a preset?** `flow_duplicate_workspace` copies a flow the user
+already has: results included, same node ids, same folder. A preset (*Start
+from a preset* below) is a ready-made flow from the preset list: its copy has
+new ids, sits in no folder, and the llao llao campaign starts blank.
 
 ## Start from a preset
 
@@ -188,7 +313,7 @@ to it directly, so you never need a round-trip to learn real node ids.
 | `lastFrameNode` | Extract an upstream video's last frame as an image (shot chaining) | **none** | video generator → image |
 | `stitchNode` | Join 2+ videos in `in-0..in-7` order, hard cuts | **none** | 2+ video generators → asset |
 | `finalizeNode` | Finalize Draft — promote a draft video to its final resolution | **none** | 1 video generator (`draft=true`) → video |
-| `layersNode` | Split into Layers (Seedream layer decomposition) | `modelId` (layer-capable image model) | 1 image → base + layers |
+| `layersNode` | Split into Layers (Seedream layer decomposition) | `modelId` (layer-capable image model) | 1 image → base + layers (whole stack, or one image on `output-0` / `output-N`) |
 | `audioGenNode` | Generate audio (Seed Audio 1.5) — speech, music, sound | see *Audio nodes* below | text (+ audio / 1 video / 1 image) → audio |
 | `audioSplitNode` | Separate tracks (Seed Audio 1.5) | `modelId`, `prompt`, `pass` | 1 audio → up to 6 tracks |
 
@@ -257,7 +382,7 @@ in the list above (`flow_list_models(kind="image")` lists it):
   below.
 - **`layersNode`** takes `5.5` (set its `modelId`): base + up to 29 layers. Every
   output image is billed, and a split is at most 2K, so it never reaches the
-  3K / 4K price.
+  3K / 4K price. Its outputs and locks: *Split into Layers* below.
 
 **An `edit` generator's size.** A generator with `type=edit` (the canvas's Image
 Editor) is sized the way `edit_image` is, by level:
@@ -278,6 +403,57 @@ Editor) is sized the way `edit_image` is, by level:
   field and the valid options. Nothing is saved, so set the level and try again.
 - A flow saved before sizes existed may hold a preset on an edit node. It was
   never sent and still isn't: that node runs at 2K.
+
+### Split into Layers (`layersNode`)
+One image in; the base and its layers out. Every output image is billed, and a
+split can take minutes.
+
+**Outputs.** A wire from a `layersNode` sends the whole stack or one image of it:
+
+| Source handle | Sends |
+|---|---|
+| none (the unnamed output) | The whole stack: the base, then each layer by z-index, as images the next node can use as references |
+| `output-0` | The base only |
+| `output-N` | The image in stack slot N only |
+
+Name the handle with `flow_connect(source_handle="output-2")`, or with
+`"sourceHandle": "output-2"` on a `flow_apply_batch` connect op.
+
+- **A wire follows the slot, not one run's image.** After a new split,
+  `output-2` sends whatever is in slot 2 then, unless that slot is locked.
+- **Before the split has run, any `output-N` is accepted.** If the run doesn't
+  bring that slot back, the step reading it fails. It never falls back to the
+  whole stack.
+- **After it has run, a slot it doesn't have is refused** with `invalid_params`
+  on `sourceHandle`, and the reason lists the outputs the split does have.
+  Any other handle name is refused the same way.
+- **Into another `layersNode`, connect one `output-N`.** A split takes one
+  image, so the whole stack of a split with more than one image is refused.
+
+**Locks.** `flow_lock_layer(workspace_id, node_id, slot, locked=True)` locks or
+unlocks one output, like the node's Lock button on the canvas:
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `workspace_id` | string | yes | The flow |
+| `node_id` | string | yes | The `layersNode`. A full id or an unambiguous id prefix (8+ characters) |
+| `slot` | integer | yes | The number in the handle: `0` is the base, `N` is `output-N` |
+| `locked` | boolean | no | `true` (default) locks the slot, `false` unlocks it |
+
+- **A locked slot keeps its current image when the split runs again**, and
+  `output-<slot>` keeps sending that image. In the whole stack it keeps its
+  place too. If the new split comes back shorter, a locked slot past its end
+  is still there under its own number.
+- **Lock before you re-run a split the user wants part of kept.** A new split
+  replaces every slot that isn't locked.
+- **A lock doesn't change what a split costs.** Every output image of the new
+  split is billed.
+- **The slot needs an image**, so run the split first. A slot with none is
+  refused with `invalid_params` on `slot` (`this split has no output-N to lock;
+  run it first or pick a current slot`), and a node that isn't a `layersNode`
+  with `invalid_params` on `node_id`.
+- **Returns** the updated node. Its `data.lockedLayers` holds the locked slots,
+  each as `"<slot>": {url, title}`.
 
 ### Audio nodes
 Both take **named target handles only** — a connect op without `targetHandle` is
@@ -413,6 +589,8 @@ the full graph, then run **the one generator first** with `from_node_id` (it run
 single node, nothing downstream), confirm it succeeds, and only then run the rest. The extra round-trip costs seconds; discovering the problem
 three nodes deep can cost the account.
 
+> Scoped runs (`scope_mode`, `section_source_node_id`, `section_source_handle` on `flow_run` / `flow_run_and_wait`), `flow_duplicate_workspace`, `flow_lock_layer` and the `layersNode` output handles (`output-0`, `output-N`) synced against backend 95db239 (`app/mcp/flow/server.py`, `app/mcp/flow/validation.py`, `app/mcp/flow/manifest.py`, `app/services/flow_section_scope.py`, `app/services/flow_workspace_service.py`, `app/services/flow_runner/inputs.py`, `app/services/flow_runner/runner.py`; all four are on backend `main` since 484f35c and live in production) on 2026-12-20.
+>
 > Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`: arguments, results, the `not_found` answer and the rules) synced against backend 32e9cd6 (`app/mcp/flow/server.py`, `app/services/flow_preset_service.py`, `app/services/flow_workspace_service.py`; the tools land with projectreverie-backend#193) on 2026-12-20.
 >
 > An `edit` generator's size (`size` as a level, `ratio` for `5.5` at 3K / 4K, what is refused, the 2K default) synced against backend `batch/loop-current` (`app/mcp/flow/validation.py`, `app/mcp/flow/manifest.py`, `app/services/model_registry.py`, `app/services/flow_runner/executors/generator.py`, `app/services/flow_section_scope.py`; it lands with projectreverie-backend#193, and until then an edit runs at 2K and a level is refused) on 2026-12-20.

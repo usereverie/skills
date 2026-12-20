@@ -204,6 +204,9 @@ the ones matching `type`):
   (`balanced` \| `high_aesthetic` \| `photorealism` \| `cinematic`),
   `guidanceScale` (supported models only), `outputFormat` (`jpeg` \| `png`),
   `batchSize` (1..model max, sequential)
+- **edit:** `size` — a size **level** (e.g. `3K`), not a preset; unset is 2K.
+  `ratio` only where the level needs one (`5.5` at `3K` / `4K`). See *An `edit`
+  generator's size* below
 - **video:** `ratio` (e.g. `9:16`), `resolution` (e.g. `720p`), `duration` (s,
   within model min/max), `generateAudio`, `serviceTier` (`default` \| `flex`),
   `frames` (`25+4n`, overrides duration; supported models only), `draft`
@@ -249,11 +252,32 @@ in the list above (`flow_list_models(kind="image")` lists it):
   smaller size, and 3K costs the same as 4K. The prices and the full rule are in
   *Seedream `"5.5"`* in `mcp-reference.md`. Stay at 2K or below unless the user
   asks for a larger image.
-- The presets are for `type=image`. An `edit` generator sends no size: its output
-  is 2K whatever `size` holds.
+- The presets are for `type=image`. On an `edit` generator, `5.5` takes a size
+  level instead, and `3K` / `4K` need a `ratio`: see *An `edit` generator's size*
+  below.
 - **`layersNode`** takes `5.5` (set its `modelId`): base + up to 29 layers. Every
   output image is billed, and a split is at most 2K, so it never reaches the
   3K / 4K price.
+
+**An `edit` generator's size.** A generator with `type=edit` (the canvas's Image
+Editor) is sized the way `edit_image` is, by level:
+- **`size`** is one of the model's `constraints.edit_sizes` in
+  `flow_list_models(kind="image")`: `2K` / `3K` / `4K` on `4.5`, `5.0` and
+  `5.0-Lite`; `1K` / `2K` / `3K` / `4K` on `4.0`; `1K` / `1.5K` / `2K` on `5.0-Pro`
+  and `5.0-Flash`; `1K` / `1.5K` / `2K` / `3K` / `4K` on `5.5`. **Unset is 2K.**
+- The output keeps the source image's shape, fitted inside that level, and
+  `ratio` is refused.
+- **`5.5` at `3K` / `4K` is the exception: `ratio` is required**
+  (`constraints.edit_ratios`: `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`,
+  `21:9` or `4:5`) and the output takes that shape, so pick the one closest to
+  the source image. **Ask the user first: it bills `5.5`'s top price**, as a 3K /
+  4K image does, and the estimate shows it. The other models' edits cost the
+  same at every level.
+- A `"WxH"` preset as an edit's `size`, a level the model doesn't have, or a
+  `ratio` the size doesn't need is refused with `invalid_params`, naming the
+  field and the valid options. Nothing is saved, so set the level and try again.
+- A flow saved before sizes existed may hold a preset on an edit node. It was
+  never sent and still isn't: that node runs at 2K.
 
 ### Audio nodes
 Both take **named target handles only** — a connect op without `targetHandle` is
@@ -391,7 +415,9 @@ three nodes deep can cost the account.
 
 > Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`: arguments, results, the `not_found` answer and the rules) synced against backend 32e9cd6 (`app/mcp/flow/server.py`, `app/services/flow_preset_service.py`, `app/services/flow_workspace_service.py`; the tools land with projectreverie-backend#193) on 2026-12-20.
 >
-> Seedream 5.5 in Flows (one image per node, the `size` presets with 3K / 4K, the edit generator's 2K output, `layersNode` with up to 29 layers) synced against backend 95db239 (`app/services/model_registry.py`, `app/utils/model_registry.py`, `app/mcp/flow/server.py`, `app/mcp/flow/manifest.py`, `app/mcp/flow/validation.py`, `app/services/flow_runner/executors/generator.py`, `app/services/flow_runner/executors/layers.py`, `app/services/seededit_service.py`) on 2026-12-20.
+> An `edit` generator's size (`size` as a level, `ratio` for `5.5` at 3K / 4K, what is refused, the 2K default) synced against backend `batch/loop-current` (`app/mcp/flow/validation.py`, `app/mcp/flow/manifest.py`, `app/services/model_registry.py`, `app/services/flow_runner/executors/generator.py`, `app/services/flow_section_scope.py`; it lands with projectreverie-backend#193, and until then an edit runs at 2K and a level is refused) on 2026-12-20.
+>
+> Seedream 5.5 in Flows (one image per node, the `size` presets with 3K / 4K, `layersNode` with up to 29 layers) synced against backend 95db239 (`app/services/model_registry.py`, `app/utils/model_registry.py`, `app/mcp/flow/server.py`, `app/mcp/flow/manifest.py`, `app/mcp/flow/validation.py`, `app/services/flow_runner/executors/generator.py`, `app/services/flow_runner/executors/layers.py`, `app/services/seededit_service.py`) on 2026-12-20.
 >
 > Synced against backend 6819202 on 2026-08-13. (The flow tool surface was first
 > synced from the standalone `nodeflow-mcp` repo at cf82821 on 2026-07-18 — that

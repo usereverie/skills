@@ -143,6 +143,24 @@ convenience map, not the source of truth):
 - For `first_frame` chaining, pick a video model with first/last-frame support
   (all except `1.0 Pro-Fast`, which cannot emit a last frame).
 
+**Seedream `5.5` in Flows.** `5.5` is an image `modelId` too, newer than the ones
+in the list above (`flow_list_models(kind="image")` lists it):
+- **One image per node.** `batchSize` is 1; 2 or more is rejected.
+- **`size`** is one of its exact presets. The 1.5K, 2K and 1K ones come first
+  (e.g. `1536x1536`, `2048x2048`, `1024x1024`); an unset `size` runs `1536x1536`.
+  After them come nine 3K and nine 4K presets, one per ratio, each with an `id`
+  such as `16:9 (4K)` in `capabilities.resolutions`: e.g. `2560x2560` and
+  `3328x1872` at 3K, `2880x2880` and `3840x2160` at 4K (the largest, 8,294,400 px).
+- **Ask the user before choosing a 3K or 4K preset. They cost more** than every
+  smaller size, and 3K costs the same as 4K. The prices and the full rule are in
+  *Seedream `"5.5"`* in `mcp-reference.md`. Stay at 2K or below unless the user
+  asks for a larger image.
+- The presets are for `type=image`. An `edit` generator sends no size: its output
+  is 2K whatever `size` holds.
+- **`layersNode`** takes `5.5` (set its `modelId`): base + up to 29 layers. Every
+  output image is billed, and a split is at most 2K, so it never reaches the
+  3K / 4K price.
+
 ### Audio nodes
 Both take **named target handles only** — a connect op without `targetHandle` is
 rejected. An audio source is `audioNode`, `audioGenNode` or `audioSplitNode`.
@@ -277,6 +295,8 @@ the full graph, then run **the one generator first** with `from_node_id` (it run
 single node, nothing downstream), confirm it succeeds, and only then run the rest. The extra round-trip costs seconds; discovering the problem
 three nodes deep can cost the account.
 
+> Seedream 5.5 in Flows (one image per node, the `size` presets with 3K / 4K, the edit generator's 2K output, `layersNode` with up to 29 layers) synced against backend 95db239 (`app/services/model_registry.py`, `app/utils/model_registry.py`, `app/mcp/flow/server.py`, `app/mcp/flow/manifest.py`, `app/mcp/flow/validation.py`, `app/services/flow_runner/executors/generator.py`, `app/services/flow_runner/executors/layers.py`, `app/services/seededit_service.py`) on 2026-12-20.
+>
 > Synced against backend 6819202 on 2026-08-13. (The flow tool surface was first
 > synced from the standalone `nodeflow-mcp` repo at cf82821 on 2026-07-18 — that
 > was the repo's name then; it is Flows now, but the provenance stands.)

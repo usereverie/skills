@@ -81,7 +81,10 @@ the audio nodes. Source nodes (`textNode`, `imageNode`, `videoNode`,
   A target that matches nothing is refused; it is never widened to the whole
   graph.
 - **Don't pass `from_node_id` with a scope.** Both apply, so the run is that one
-  node, and only when the scope includes it.
+  node, and only when the scope includes it. A node outside the scope is
+  refused with `invalid_scope`; the reason lists the nodes the scope runs. A
+  server from before that check answers `taskIds: []`, or `status: "done"` with
+  no nodes. Either way nothing ran, so don't report the old result as new.
 - **What a scoped run returns.** `flow_run` adds `scopeNodeIds` (the nodes this
   run covers, in running order) and `reusedSectionNodeIds` (the upstream nodes
   whose results were reused; empty for `"all"` and `"refresh"`) next to

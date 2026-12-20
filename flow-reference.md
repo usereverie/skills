@@ -80,6 +80,14 @@ the audio nodes. Source nodes (`textNode`, `imageNode`, `videoNode`,
   graph, and the node has to be one that runs. Read them from `flow_get_graph`.
   A target that matches nothing is refused; it is never widened to the whole
   graph.
+- **`from_node_id` has to be a node that runs.** Name the generator or LLM node,
+  not the text or image node that feeds it and not its Preview. A source node
+  or a Preview is refused with `invalid_params` (`field: "from_node_id"`), in
+  every `scope_mode`; the reason names the node to run instead, and for a
+  Preview the `section_source_node_id` of its scoped run. A node in a circular
+  connection is refused the same way. A server from before that check answers
+  `taskIds: []`, or `status: "done"` with no nodes: nothing ran, so don't
+  report the old result as new.
 - **Don't pass `from_node_id` with a scope.** Both apply, so the run is that one
   node, and only when the scope includes it. A node outside the scope is
   refused with `invalid_scope`; the reason lists the nodes the scope runs. A

@@ -127,6 +127,7 @@ Anything omitted is inherited from the parent visual. The variant stays in the s
 | `generate_image` | Brand-new visual from scratch (no existing visual to iterate on). |
 | `edit_image` | Targeted instruction-based edit on an existing image (Seedream i2i) — e.g. "remove the person on the left", "change background to a beach". Produces a *new* visual; the original is preserved separately. |
 | `create_variant` | The user is iterating the *prompt* of an existing visual ("same scene at sunset", "try it more cinematic"). Updates in place; no duplicate. |
+| Enhance tools (`add_enhance_images` → `start_enhance_items`) | The user wants the same photo, only bigger or sharper ("upscale this", "make it sharper"). Upscales to 2K with no prompt and no change to the picture. See *Enhance* below. |
 
 ### Example
 ```
@@ -147,6 +148,8 @@ create_variant(visual_id="v_abc123", prompt="stormy harbor", aesthetic_mode="pho
 Apply a targeted, instruction-based edit to an existing image (Seedream i2i mode) — e.g. "make the bubbles heart-shaped", "change the background to a beach", "remove the person on the left". Produces a **new** visual; the original is preserved separately. Synchronous — the edited asset URL is returned in the same call.
 
 > When to reach for which image tool: see the comparison table in the `create_variant` section above. Rule of thumb — `generate_image` for new images from scratch, `edit_image` for targeted edits to a specific image, `create_variant` for re-prompting an existing visual in place.
+
+> **Same photo, only bigger or sharper?** To upscale a photo to 2K without changing it, use the Enhance tools (see *Enhance* below), not `edit_image` with a prompt of your own: Enhance takes no prompt and keeps the picture as it is.
 
 ### Parameters
 
@@ -698,6 +701,166 @@ get_avatar_job_zip(job_id="{job_id}")    # one zip; poll get_avatar_job for zip_
 
 ---
 
+## Enhance (`add_enhance_images` → `start_enhance_items` → `get_enhance_item`)
+
+Enhance upscales a photo to 2K and sharpens it while keeping it the same picture. The prompt is fixed on the server, so there is nothing to write. Each result is also saved as a visual in the `"Enhance"` project.
+
+**Use it when** the user wants the same photo, only bigger or sharper: "upscale this", "make this photo sharper", "higher resolution, don't change anything". **Don't** send that to `edit_image` with a prompt of your own: an edit follows its prompt and can change the picture. To change an image, `edit_image` is still the right tool.
+
+Six tools, all on the main `reverie` connection:
+
+| Tool | What it does | Spends credits |
+|---|---|---|
+| `add_enhance_images` | Adds photos and returns what enhancing them will cost | No |
+| `start_enhance_items` | Enhances added photos, retries failed ones, or enhances finished ones again | **Yes** |
+| `list_enhance_items` | Lists the user's Enhance items, newest first | No |
+| `get_enhance_item` | One item: its status and, once done, the enhanced image | No |
+| `cancel_enhance_item` | Cancels an item that has not been sent to the model yet | No |
+| `get_enhance_zip` | One zip of finished items as a download link | No |
+
+### Order of calls
+
+```
+1. Bring the photo into the account:
+     local file  → create_media_upload → PUT the bytes → finalize_media_upload → asset_url
+     web image   → import_image_url(url) → url
+2. add_enhance_images(image_urls=[...])  → items (status "pending"), rejected,
+                                           credits_per_image, credits
+3. Show the user `credits`. Start only once they agree.
+4. start_enhance_items(item_ids=[...])   → the items, status "processing"
+5. get_enhance_item(item_id) every 10-15 s while status is "processing"
+6. One image: its enhanced_url.  Several: get_enhance_zip(item_ids=[...]) → zip_url
+```
+
+After that: `start_enhance_items` again retries a `"failed"` item, `cancel_enhance_item` stops one that has not reached the model, and `list_enhance_items` finds items from an earlier session.
+
+### Money rules
+
+1. **Adding is free and tells you the price.** `add_enhance_images` spends nothing. It returns `credits_per_image` (what each image costs when it finishes) and `credits` (the total for the items it accepted). Show the user `credits` before `start_enhance_items`, and never quote a figure of your own. On a bring-your-own-key account `credits_per_image` is 0.
+2. **Each image is charged when it finishes**, `credits_per_image` each, not when the batch starts.
+3. **A failed item costs nothing. Neither does one cancelled before its turn.**
+4. **An item the model is already working on can't be stopped.** `cancel_enhance_item` returns it still `"processing"`, and if it then finishes `"done"` it is charged like any other. Read the returned `status`, and only tell the user an item was cancelled, and nothing spent, when it says `"cancelled"`.
+5. **Starting an item twice never charges twice.** In `item_ids`, only `"pending"` and `"failed"` items are started. A `"processing"`, `"done"` or `"cancelled"` item comes back unchanged.
+6. **`redo_item_ids` does charge again.** It enhances a `"done"` item again, for `credits_per_image` again when it finishes. Only pass an id the user asked to redo, after they have seen that cost.
+7. **No credits left: nothing starts.** `start_enhance_items` returns 402 and the items stay as they were, for a later call.
+
+### What a photo needs
+
+- **Format and size:** PNG, JPG or WebP, 10 MB at most, long edge of 512 px or more. Anything else is refused, per URL, in `rejected`.
+- **Where it comes from:** an account-hosted URL (the `asset_url` from `finalize_media_upload`, or the `url` from `import_image_url`) is used as it is. Any other public http(s) URL is imported into the account first. No file bytes pass through a tool.
+- **It holds a reference slot until it is enhanced.** An upload or import counts as one of the user's unused references until its item has been enhanced, and that budget is small on a small plan (see `get_generation_capacity`). Add and start a few images at a time, rather than uploading a large batch first.
+- **Don't delete an upload before its item is done.**
+
+### `add_enhance_images`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `image_urls` | string[] | 1–20 image URLs per call (see *What a photo needs*) | Yes |
+| `filenames` | string[] | Display names, one per URL in the same order. Used in the Enhance page and for the file's name in the zip | No |
+
+Returns:
+
+| Field | Meaning |
+|---|---|
+| `items[]` | One per accepted URL, `status` `"pending"`: `id`, `filename`, `source_url`, `source_width`, `source_height` |
+| `rejected[]` | The URLs that were refused: `image_url`, `error`, `reason`. Errors include `unsupported_media`, `image_too_small`, `file_too_large`, `unreachable_url` and `invalid_params`; `budget_exceeded` also carries `manage_url`, `held` and `limit` |
+| `credits_per_image` | Charged for each image that finishes; 0 on a bring-your-own-key account. Present when at least one URL was accepted |
+| `credits` | The total for all of `items`. Present when at least one URL was accepted |
+
+A call can accept some URLs and refuse others: check both lists. `budget_exceeded` means the user's references are full: show them the `manage_url`, where they choose what to delete, and don't delete an upload on your own. A bad argument (not 1–20 URLs, or `filenames` that doesn't have one name per URL) returns `{"error": "invalid_params", "reason"}` and adds nothing.
+
+### `start_enhance_items`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `item_ids` | string[] | Item `id`s from `add_enhance_images` or `list_enhance_items`. `"pending"` and `"failed"` items are started; `"processing"`, `"done"` and `"cancelled"` ones come back unchanged, so a finished item passed here is never charged twice | No |
+| `redo_item_ids` | string[] | `"done"` items to enhance again (the page's "Re-enhance"). Each is charged `credits_per_image` again when it finishes. An id here need not be repeated in `item_ids` | No |
+
+The call returns at once with the items `"processing"`. They run one after another, about 15–30 seconds each.
+
+A redo replaces the item's `enhanced_url` with the new result; the earlier one stays in the `"Enhance"` project as a visual. If the new pass fails or is cancelled, the item ends `"failed"` or `"cancelled"` with no `enhanced_url`, and nothing more is charged.
+
+A `"cancelled"` item can't be restarted through either argument: add its image again.
+
+Returns `items`, as `get_enhance_item` returns them. Ids that are not the user's are left out. Failures (`status_code` and `error`): 402 when the account has no credits left (nothing starts), 404 when none of the ids is one of the user's items.
+
+### `list_enhance_items`
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `status` | string | all | `"pending"`, `"processing"`, `"done"`, `"failed"` or `"cancelled"`. Any other value returns `invalid_params` |
+| `limit` | int | 100 | Items per page, 1–200 |
+| `offset` | int | 0 | Items to skip, for the next page |
+
+Returns `items` (as `get_enhance_item` returns them), newest first, `total` and `next_offset` (null on the last page).
+
+### `get_enhance_item`
+
+`get_enhance_item(item_id)` checks one item (`item_id` is the item's `id`). Poll it every 10–15 seconds while `status` is `"processing"`. Items started together run one after another, so the last of a batch waits for the ones before it.
+
+| Field | Meaning |
+|---|---|
+| `id`, `filename`, `created_at` | The item |
+| `status` | `"pending"` (added, not started), `"processing"`, `"done"`, `"failed"`, `"cancelled"` |
+| `source_url`, `source_width`, `source_height` | The photo that was added |
+| `enhanced_url` | The 2K image, when done |
+| `output_width`, `output_height` | The enhanced image's size |
+| `error_code`, `error_message` | Set when it failed. Retry with `start_enhance_items` |
+
+An item still `"processing"` 30 minutes after its turn should have come (the server was restarted, say) will not finish: cancel it with `cancel_enhance_item` and add the image again.
+
+404 (`status_code`) for an item that isn't the user's.
+
+### `cancel_enhance_item`
+
+`cancel_enhance_item(item_id)` cancels one item that has not been sent to the model yet (`item_id` is the item's `id`). What comes back depends on where the item was:
+
+| The item was | After the call | Charged |
+|---|---|---|
+| `"pending"`, or `"processing"` and still waiting its turn in its batch | `"cancelled"` | Never |
+| `"processing"`, the model already working on it | Still `"processing"`: it can't be stopped | Yes, when it finishes `"done"` |
+| `"processing"`, its model call began over 30 minutes ago | `"cancelled"` (it lost its task and would never finish) | Never |
+| `"done"` or `"failed"` | Unchanged | — |
+
+Returns the item as `get_enhance_item` returns it, after the cancel. Read its `status` before telling the user anything (money rule 4). A cancelled item can't be restarted: add the image again. 404 (`status_code`) for an item that isn't the user's.
+
+### `get_enhance_zip`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `item_ids` | string[] | 1–50 item `id`s. Only `"done"` items go into the zip; the others are left out | Yes |
+
+Returns `zip_url` (the download link), `count` (images in the zip) and `missing` (filenames of done items whose image couldn't be fetched). The zip is built during the call, which can take a minute for many items. For a single image, use its `enhanced_url` from `get_enhance_item` instead.
+
+Failures (`status_code` and `error`): 404 when none of the ids is a finished item of the user's, 422 for no ids or more than 50, 502 `fetch_failed` when no image could be fetched, 503 `storage_unavailable` when the zip couldn't be stored.
+
+### Example
+
+```
+# A local photo: upload it first (see "Media inputs" under Utility Tools).
+create_media_upload(content_type="image/jpeg", size_bytes={bytes}, filename="portrait.jpg")
+# PUT the file to upload_url, then:
+finalize_media_upload(upload_id="{upload_id}")
+# → asset_url
+
+add_enhance_images(image_urls=["{asset_url}"], filenames=["portrait.jpg"])
+# → items: [{id: "{item_id}", status: "pending", source_width: …, source_height: …}],
+#   rejected: [], credits_per_image: {P}, credits: {C}
+# Tell the user: "Enhancing 1 photo costs {C} credits. Go ahead?"  Wait for the answer.
+
+start_enhance_items(item_ids=["{item_id}"])
+# → items: [{id: "{item_id}", status: "processing"}]
+
+get_enhance_item(item_id="{item_id}")    # every 10-15 s until status is no longer "processing"
+# → status: "done", enhanced_url: "…", output_width: …, output_height: …
+
+get_enhance_zip(item_ids=["{id_1}", "{id_2}"])   # only when the user wants several in one file
+```
+
+`{P}` and `{C}` are placeholders: take the credits from `add_enhance_images`, never from this page.
+
+---
+
 ## 3D Generation (`generate_3d` + `check_3d_status`)
 
 Generate 3D models from text and/or images using ModelArk's Hyper3D Gen2 or Hitem3d 2.0. **Async** — `generate_3d` returns a `task_id`; poll `check_3d_status` until `status` is `"succeeded"` or `"failed"`. Typical wall-clock is 2–8 minutes per model. ModelArk retains `file_url` for **7 days only** — download promptly.
@@ -1125,6 +1288,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> Enhance (the 6 `*_enhance_*` tools, their arguments, results, errors and money rules) synced against backend 32e9cd6 (`app/mcp/server.py`, "Enhance" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
 > Avatar Generator (the 11 `*_avatar_*` tools, their arguments, results, errors and money rules) synced against backend d435aa0 (`app/mcp/server.py`, "Avatar Generator" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
 >
 > Seedream 5.5 at 3K / 4K (sizes, pixel caps, the $0.079 tier, the 2K limit and 29-layer count of a layer split) and `edit_image`'s `size` / `aspect_ratio` synced against backend 95db239 (`app/mcp/server.py`, `app/utils/model_registry.py`, `app/services/seededit_service.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; the feature landed in projectreverie-backend#184) on 2026-12-20.

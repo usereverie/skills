@@ -14,7 +14,8 @@ Build left → right by stage: **sources → processors → generators → sinks
 1. `flow_describe_nodes` — node types, valid params, connection guidance.
 2. `flow_list_models(kind=image|video|text|audio)` — valid `modelId` aliases with
    their sizes / ratios / resolutions / durations. Never invent an id.
-3. `flow_create_workspace` (or pick one from `flow_list_workspaces`).
+3. `flow_create_workspace` (or pick one from `flow_list_workspaces`). For a
+   ready-made flow instead of an empty canvas, see *Start from a preset* below.
 4. Build the **whole graph in one `flow_apply_batch`** (add + connect ops
    together — fewer round-trips than `flow_add_node` / `flow_connect`
    one at a time), **omitting positions**. Fix mistakes with
@@ -30,6 +31,99 @@ Build left → right by stage: **sources → processors → generators → sinks
    A plain run re-runs and **re-bills every generator in the workspace**,
    finished ones included. Before every re-run, `flow_get_graph` to pick up
    the user's manual canvas edits.
+
+## Start from a preset
+
+A preset is a ready-made flow: the list the start screen and an empty Flows
+canvas offer. Start from one when the user asks for a ready-made flow, a starter
+or a template, or for the **llao llao campaign**. Don't rebuild a preset's graph
+by hand.
+
+### Order of calls
+1. `flow_list_presets()` — what this account can start from.
+2. `flow_create_workspace_from_preset(preset_id, name=None)` — a new flow that
+   holds a copy of the preset.
+3. `flow_get_graph(workspace_id)` — read the copy. Its ids are new.
+4. `flow_update_node` — fill in the inputs.
+5. Run it: steps 6–7 of *The loop*.
+
+Starting a flow generates nothing. Credits are spent when it runs.
+
+### Rules
+- **Who sees a preset.** `required_permission` is `null` for a preset open to
+  everyone. A tool's preset carries its permission (the llao llao campaign:
+  `"tool.llaollao"`) and is listed only for accounts that hold it. For every
+  other account its id answers `not_found`, the same as an id that doesn't
+  exist. If the user asks for the llao llao campaign and no row carries
+  `"tool.llaollao"`, their account doesn't have that tool: tell them so.
+- **Read the graph before you edit it.** The copy's nodes and wires have new
+  ids on every copy, so an id from the preset or from an earlier copy matches
+  nothing. `flow_get_graph` first, then `flow_update_node`.
+- **The preset itself never changes.** Every edit goes to the copy.
+- **The llao llao campaign starts blank**, as its tool page (`/tools/llaollao`)
+  starts it: no brief and no step results. The master cup is kept.
+- **Other presets arrive as saved**, with their example text and any example
+  results still in the nodes. Replace the inputs with the user's. A plain run
+  re-runs and re-bills every generator, the ones with an example result
+  included (see *The loop*, step 7).
+- **Each call makes another flow.** To reopen the user's latest llao llao
+  campaign instead of starting a new one, look for the preset's `name` in
+  `flow_list_workspaces` (most recently updated first) and read that flow with
+  `flow_get_graph`. `/tools/llaollao` finds the campaign by that name too, so
+  leave `name` out when you start one.
+- **The copy keeps the preset's layout.** `flow_auto_layout` is only needed
+  after you add nodes.
+
+### `flow_list_presets()`
+No arguments. Returns a list, one row per preset this account can start from:
+
+| Field | Meaning |
+|---|---|
+| `id` | The preset's id: pass it as `preset_id` |
+| `name` | The preset's name. A flow started from it gets this name unless you pass `name` |
+| `summary` | What the preset is for |
+| `deliverables` | What the flow makes (a list) |
+| `thumbs` | Example images (a list of URLs) |
+| `required_permission` | `null` = open to everyone. Otherwise the tool permission the account holds, e.g. `"tool.llaollao"` |
+
+### `flow_create_workspace_from_preset(preset_id, name=None)`
+
+| Param | Type | Required | Description |
+|---|---|---|---|
+| `preset_id` | string | yes | An `id` from `flow_list_presets` |
+| `name` | string | no | Name of the new flow. Default: the preset's name |
+
+Returns the new workspace, in the shape `flow_create_workspace` returns: `id`,
+`name`, `folder_id` (`null`: a flow started from a preset isn't filed in a
+project), `thumbnail_url`, `node_count`, `created_at`, `updated_at`. The graph
+is not in the result: read it with `flow_get_graph`.
+
+An unknown id, or a preset this account can't see, makes no flow:
+
+```json
+{"error": "not_found", "reason": "preset {preset_id} not found", "field": "preset_id"}
+```
+
+Don't retry the same id: call `flow_list_presets` again and use an id from it.
+
+### Example
+
+```
+flow_list_presets()
+# → [{id: "{preset_id}", name: "…", summary: "…", deliverables: […],
+#     thumbs: […], required_permission: null}, …]
+
+flow_create_workspace_from_preset(preset_id="{preset_id}")
+# → {id: "{workspace_id}", name: "…", folder_id: null, node_count: …, …}
+
+flow_get_graph(workspace_id="{workspace_id}")
+# → nodes[] and edges[] under their new ids: find the input nodes
+
+flow_update_node(workspace_id="{workspace_id}", node_id="{node_id}",
+                 params={"text": "the user's brief"})
+
+flow_run_and_wait(workspace_id="{workspace_id}", timeout_s=600)
+```
 
 ## `apply_batch` payload shapes
 
@@ -295,6 +389,8 @@ the full graph, then run **the one generator first** with `from_node_id` (it run
 single node, nothing downstream), confirm it succeeds, and only then run the rest. The extra round-trip costs seconds; discovering the problem
 three nodes deep can cost the account.
 
+> Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`: arguments, results, the `not_found` answer and the rules) synced against backend 32e9cd6 (`app/mcp/flow/server.py`, `app/services/flow_preset_service.py`, `app/services/flow_workspace_service.py`; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
 > Seedream 5.5 in Flows (one image per node, the `size` presets with 3K / 4K, the edit generator's 2K output, `layersNode` with up to 29 layers) synced against backend 95db239 (`app/services/model_registry.py`, `app/utils/model_registry.py`, `app/mcp/flow/server.py`, `app/mcp/flow/manifest.py`, `app/mcp/flow/validation.py`, `app/services/flow_runner/executors/generator.py`, `app/services/flow_runner/executors/layers.py`, `app/services/seededit_service.py`) on 2026-12-20.
 >
 > Synced against backend 6819202 on 2026-08-13. (The flow tool surface was first

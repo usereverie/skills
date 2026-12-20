@@ -1237,6 +1237,14 @@ permanently_delete_visual(visual_id="v_abc...")         # trashed id only
 
 ---
 
+## Flows (`flow_*` tools)
+
+The `flow_*` tools build and run graphs on the user's Flows canvas. Their call mechanics are in `flow-reference.md`, not in this file: read it before any `flow_*` call. `SKILL.md` → *Flows — when to use the canvas* says when a flow is the better choice than a direct tool.
+
+**A ready-made flow** (the user asks for a starter, a template, or the llao llao campaign): `flow_list_presets` → `flow_create_workspace_from_preset(preset_id, name=None)` → `flow_get_graph` → fill the inputs with `flow_update_node` → run. Don't rebuild a preset's graph by hand. The arguments, the results and the rules (who sees a preset, new ids on every copy, the blank llao llao campaign, reopening the latest campaign) are in *Start from a preset* in `flow-reference.md`.
+
+---
+
 ## Common Workflows
 
 ### Generate an image, then animate it as video
@@ -1288,6 +1296,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`; the pointer in *Flows* above, the reference itself is in `flow-reference.md`) synced against backend 32e9cd6 (`app/mcp/flow/server.py`; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
 > Enhance (the 6 `*_enhance_*` tools, their arguments, results, errors and money rules) synced against backend 32e9cd6 (`app/mcp/server.py`, "Enhance" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
 >
 > Avatar Generator (the 11 `*_avatar_*` tools, their arguments, results, errors and money rules) synced against backend d435aa0 (`app/mcp/server.py`, "Avatar Generator" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.

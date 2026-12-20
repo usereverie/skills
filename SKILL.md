@@ -82,6 +82,10 @@ the task has structure:
 | Visible canvas | the user mentions Flows / canvas / workspace or wants to hand-edit |
 | Multi-clip video | storyboards, sequences, anything with more than one clip |
 
+**A ready-made flow** (the user asks for a starter, a template, or the llao llao
+campaign) → `flow_list_presets`, then `flow_create_workspace_from_preset`. Don't
+rebuild a preset's graph by hand. See *Start from a preset* in `flow-reference.md`.
+
 Escalate, don't preplan: start direct for ambiguous single-asset requests; move
 to a flow the moment iteration turns structural (comparing, chaining, repeated
 param sweeps), rebuilding current state as a graph. For multi-clip video, read

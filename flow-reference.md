@@ -23,8 +23,11 @@ Build left → right by stage: **sources → processors → generators → sinks
    one at a time), **omitting positions**. Fix mistakes with
    `flow_update_node`, `flow_disconnect`, `flow_delete_node`.
 5. `flow_auto_layout(workspace_id)` — tidy the canvas after building or
-   editing, before you run.
-6. `flow_run_and_wait(workspace_id, timeout_s=300)` — use 600+ for video.
+   editing, before you run. In a large flow, name its parts with
+   `flow_group_nodes`: see *Groups* under *Layout* below.
+6. `flow_estimate_run(workspace_id)`, with the arguments the run will have, and
+   tell the user the credits: see *Credits before a run* below. Then
+   `flow_run_and_wait(workspace_id, timeout_s=300)` — use 600+ for video.
    Or `flow_run` + poll `flow_run_status`; fetch assets with
    `flow_get_results`. Both run the whole graph unless you pass `from_node_id`
    or a `scope_mode`: see *Run part of a graph* below.
@@ -132,6 +135,40 @@ flow_get_graph(workspace_id="{workspace_id}")
 flow_run_and_wait(workspace_id="{workspace_id}", scope_mode="section",
                   section_source_node_id="{generator_id}", timeout_s=600)
 # runs that generator and what feeds it; other Preview-wired results upstream are reused
+```
+
+## Credits before a run (`flow_estimate_run`)
+
+`flow_estimate_run` says what a `flow_run` / `flow_run_and_wait` with the same
+arguments would cost. It starts nothing and spends nothing. The canvas shows the
+same figures on its Run buttons. Call it before a run and tell the user the
+credits first.
+
+It takes the run's own arguments, `workspace_id`, `from_node_id`, `scope_mode`,
+`section_source_node_id` and `section_source_handle`, with the same defaults and
+rules (*Run part of a graph* above). Pass exactly what the run will get: another
+scope is another price.
+
+| Field | Meaning |
+|---|---|
+| `estimated_credits` | The credits for the nodes in `node_ids` |
+| `node_ids` | The nodes the run would execute. With `from_node_id`, that one node |
+
+- **The balance has to cover this figure for the run to start.** If it doesn't,
+  nothing starts and the run answers `insufficient_credits` (see *Errors*
+  below). `get_credit_balance` gives the balance.
+- **It prices the settings as saved.** After a `flow_update_node`, ask again.
+- **The real output is what's billed**, so the charge can differ. A layer split
+  is priced as 6 images, and audio generation as 1 minute (separated tracks: see
+  *Billing* under *Audio nodes*).
+- Errors are the run's own `not_found`, `invalid_params` and `invalid_scope`. It
+  never answers `scope_busy`: you get the figure while the nodes are running too.
+
+```
+flow_estimate_run(workspace_id="{workspace_id}", scope_mode="section",
+                  section_source_node_id="{generator_id}")
+# → {estimated_credits: {C}, node_ids: ["{generator_id}", …]}
+# Tell the user: "This run costs about {C} credits. Go ahead?"  Then run it with the same arguments.
 ```
 
 ## Copy a flow
@@ -518,6 +555,43 @@ often runs leftward — that's fine; positions are cosmetic, not enforced.
 
 Keep a graph to **8–12 nodes**; beyond that, use a second workspace.
 
+### Groups
+A group is a named frame around two or more nodes that moves as one, like
+**Group** on the canvas. Use groups to name the parts of a large flow ("Shot 1",
+"Voice-over"). They only organise the canvas: runs, wires, results and credits
+don't change, and a collapsed group's nodes still run.
+
+| Tool | What it does |
+|---|---|
+| `flow_group_nodes(workspace_id, node_ids, label=None)` | Puts two or more nodes into a new group. `label` defaults to `"Group"` |
+| `flow_update_group(workspace_id, group_id, label=None, collapsed=None)` | Renames a group, and / or shows it as one card (`collapsed=true`) or as its nodes in a frame (`collapsed=false`). What you leave out stays as it is; a blank `label` becomes `"Group"`. Pass at least one of the two |
+| `flow_ungroup(workspace_id, group_id, node_ids=None)` | Removes the group, or takes only `node_ids` out of it. The nodes stay on the canvas either way; `flow_delete_node` deletes one |
+
+- **Returns.** The first two return the group: `id`, `label`, `collapsed`,
+  `nodeIds`. `flow_ungroup` returns `{"ok": true, "group": …}` with what is left
+  of the group, or `null`.
+- **`group_id` is the full id**, from `flow_group_nodes` or from a node's `group`
+  in `flow_get_graph` (`{id, label, collapsed?}`; nodes with the same group id are
+  one group). A short prefix is not accepted. `node_ids` take full ids or
+  unambiguous id prefixes (8+ characters).
+- **A node is in one group at a time.** Grouping a node that is already in a group
+  moves it to the new one. There is no "add to group": to add a node, call
+  `flow_group_nodes` again with the group's nodes plus the new one. That makes a
+  new group with a new id, so pass the `label` again.
+- **Refused, and nothing changes:** fewer than two different nodes, an empty
+  `node_ids` on `flow_ungroup` (leave it out to remove the whole group), or a node
+  that isn't in that group, all `invalid_params` on `node_ids`. An unknown
+  `group_id` is `not_found`, and `candidates` lists the flow's group ids.
+
+```
+flow_group_nodes(workspace_id="{workspace_id}",
+                 node_ids=["{text_id}", "{generator_id}", "{preview_id}"], label="Shot 1")
+# → {id: "{group_id}", label: "Shot 1", collapsed: false, nodeIds: […]}
+
+flow_update_group(workspace_id="{workspace_id}", group_id="{group_id}", collapsed=true)
+flow_ungroup(workspace_id="{workspace_id}", group_id="{group_id}", node_ids=["{preview_id}"])
+```
+
 ## Graph shapes
 Distilled canonical shapes (all left → right):
 
@@ -578,7 +652,11 @@ rejected with `invalid_params` naming the field — fix and retry, don't re-gues
   `valid_options`. Fix using those options and retry; do not re-guess blindly.
   If it names a field you believe you set and reports `given: ""`, check the key's
   casing — see `apply_batch` payload shapes above.
-- **`insufficient_credits`** — stop and tell the user; do not retry.
+- **`insufficient_credits`** — the balance doesn't cover the whole run's
+  estimate, so nothing started. It comes with `credits` (what this run needs) and
+  `available_credits` (what the user has): tell the user both and ask them to top
+  up; do not retry. A run that has started is never stopped for credits.
+  `flow_estimate_run` gives the figure beforehand.
 - **`partial`** from `flow_run_and_wait` — some tasks are still running.
   Keep polling `flow_run_status` with the returned `task_ids`.
 - **`InputImageSensitiveContentDetected.PrivacyInformation`** on a node — a human
@@ -600,6 +678,8 @@ the full graph, then run **the one generator first** with `from_node_id` (it run
 single node, nothing downstream), confirm it succeeds, and only then run the rest. The extra round-trip costs seconds; discovering the problem
 three nodes deep can cost the account.
 
+> `flow_estimate_run`, the node group tools (`flow_group_nodes`, `flow_update_group`, `flow_ungroup`, and a node's `group` in `flow_get_graph`) and what `insufficient_credits` carries synced against backend 74e05f5 (`app/mcp/flow/server.py`, `app/services/flow_workspace_service.py`, `app/services/flow_section_scope.py`, `app/services/credit_gate.py`; they land with projectreverie-backend#194) on 2026-12-24.
+>
 > Scoped runs (`scope_mode`, `section_source_node_id`, `section_source_handle` on `flow_run` / `flow_run_and_wait`), `flow_duplicate_workspace`, `flow_lock_layer` and the `layersNode` output handles (`output-0`, `output-N`) synced against backend 95db239 (`app/mcp/flow/server.py`, `app/mcp/flow/validation.py`, `app/mcp/flow/manifest.py`, `app/services/flow_section_scope.py`, `app/services/flow_workspace_service.py`, `app/services/flow_runner/inputs.py`, `app/services/flow_runner/runner.py`; all four are on backend `main` since 484f35c and live in production) on 2026-12-20.
 >
 > Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`: arguments, results, the `not_found` answer and the rules) synced against backend 32e9cd6 (`app/mcp/flow/server.py`, `app/services/flow_preset_service.py`, `app/services/flow_workspace_service.py`; the tools land with projectreverie-backend#193) on 2026-12-20.

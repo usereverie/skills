@@ -1195,6 +1195,18 @@ Returns all available models with their IDs, display names, and pricing. Call th
 ### `get_credit_balance`
 Returns the current user's available credits along with `plan_slug` and `plan_credits_per_month`. Credits are the sole currency that gates generation — USD wallet balance is not exposed. Check before batch operations. A job starts only when `credits` covers its full estimated cost (see *Credits before a job starts* above); one that has started is never stopped for credits.
 
+### `list_credit_history`
+Lists the user's credit history, newest first: each charge, top-up, coupon and grant. Read-only. Call it when the user asks what a charge was for, or where their credits went. They are the lines of History on ProjectReverie's Settings → Credits & Usage, taken from the user's 500 most recent wallet lines.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `kind` | string | `"all"` | `"all"`, `"spent"` (charges and expired credits) or `"added"` (top-ups, coupons, plan and admin credits). Anything else is refused with `invalid_kind` | No |
+| `limit` | int | `50` | How many lines to return, 1 to 500 | No |
+
+Returns `items`. Each has `id`, `type`, `description`, `credits` (negative when spent), `credits_after`, `reference_id` and `created_at`.
+
+`credits_after` is the credits left after that line. It is `null` on older lines, where it wasn't recorded: tell the user it isn't known. Don't read it as 0, and don't work out a figure of your own.
+
 ### `get_generation_capacity`
 No parameters. Returns the account's **concurrency** state, not a credit quota: `limit` (the plan's concurrent-generation ceiling), `in_flight` (generations currently pending/processing), and `available` (free slots right now). Pairs with `get_credit_balance` (which covers spend/credits) for pre-flight checks before a batch.
 
@@ -1375,6 +1387,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> `list_credit_history` synced against backend ba15bfd (`app/mcp/server.py`; projectreverie-backend#198) on 2026-12-29.
+>
 > `estimate_video`, `estimate_generation`, `dismiss_enhance_item` and the 402 `insufficient_credits` answer (with `credits` and `available_credits`) synced against backend 74e05f5 (`app/mcp/server.py`, `app/api/v1/estimate.py`, `app/api/v1/enhance.py`, `app/services/credit_gate.py`; they land with projectreverie-backend#194) on 2026-12-24.
 >
 > Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`; the pointer in *Flows* above, the reference itself is in `flow-reference.md`) synced against backend 32e9cd6 (`app/mcp/flow/server.py`; the tools land with projectreverie-backend#193) on 2026-12-20.

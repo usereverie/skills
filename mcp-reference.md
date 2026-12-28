@@ -4,7 +4,7 @@ Parameter tables, model capabilities, constraints, and tool documentation for th
 
 Load this file when actually calling MCP tools — see `SKILL.md` in the same directory for the workflow router (direct vs plan mode), product naming, and folder terminology.
 
-**Pre-flight:** before generating, you can call `list_models` to see what's available, `get_credit_balance` to check credits, and `get_generation_capacity` to check how many generations can run concurrently right now (plan `limit`, current `in_flight`, and free `available` slots — not a credit quota).
+**Pre-flight:** before generating, you can call `list_models` to see what's available, `get_credit_balance` to check credits, and `get_generation_capacity` to check how many generations can run concurrently right now (plan `limit`, current `in_flight`, and free `available` slots — not a credit quota). To tell the user what a job costs before it starts, call `estimate_generation` (image, edit, text, audio), `estimate_video` (video) or `flow_estimate_run` (a flow): see *Credits before a job starts* below.
 
 ---
 
@@ -127,6 +127,7 @@ Anything omitted is inherited from the parent visual. The variant stays in the s
 | `generate_image` | Brand-new visual from scratch (no existing visual to iterate on). |
 | `edit_image` | Targeted instruction-based edit on an existing image (Seedream i2i) — e.g. "remove the person on the left", "change background to a beach". Produces a *new* visual; the original is preserved separately. |
 | `create_variant` | The user is iterating the *prompt* of an existing visual ("same scene at sunset", "try it more cinematic"). Updates in place; no duplicate. |
+| Enhance tools (`add_enhance_images` → `start_enhance_items`) | The user wants the same photo, only bigger or sharper ("upscale this", "make it sharper"). Upscales to 2K with no prompt and no change to the picture. See *Enhance* below. |
 
 ### Example
 ```
@@ -148,6 +149,8 @@ Apply a targeted, instruction-based edit to an existing image (Seedream i2i mode
 
 > When to reach for which image tool: see the comparison table in the `create_variant` section above. Rule of thumb — `generate_image` for new images from scratch, `edit_image` for targeted edits to a specific image, `create_variant` for re-prompting an existing visual in place.
 
+> **Same photo, only bigger or sharper?** To upscale a photo to 2K without changing it, use the Enhance tools (see *Enhance* below), not `edit_image` with a prompt of your own: Enhance takes no prompt and keeps the picture as it is.
+
 ### Parameters
 
 | Parameter | Type | Default | Options | Required |
@@ -157,6 +160,8 @@ Apply a targeted, instruction-based edit to an existing image (Seedream i2i mode
 | `model` | string | `"4.5"` | `"4.5"`, `"5.0"`, `"5.0-Lite"`, `"4.0"` (no `5.0-Pro` — not supported for i2i edits) | No |
 | `seed` | int | `null` | `-1` to `2147483647` for reproducibility | No |
 | `watermark` | bool | `false` | — | No |
+| `size` | string | `null` (the edit comes out at `"2K"`) | Output size level: `"2K"`, `"3K"`, `"4K"` on `4.5` / `5.0` / `5.0-Lite`; `"1K"`, `"2K"`, `"3K"`, `"4K"` on `4.0`; `"1K"`, `"1.5K"`, `"2K"` on `5.0-Pro` / `5.0-Flash` / `"5.5"`. The output keeps the source image's aspect ratio, fitted inside that size. `"5.5"` also takes `"3K"` and `"4K"`, which need `aspect_ratio` and cost more: see *Seedream `"5.5"`* below | No |
+| `aspect_ratio` | string | `null` | Only for `"5.5"` at `size="3K"` / `"4K"`, where it is required: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, `"21:9"` or `"4:5"`. Ignored at every other size | No |
 | `project_name` | string | `null` | Case-insensitive Studio project name (defaults to "General") | No |
 | `name` | string | `null` | Friendly name for the output visual | No |
 
@@ -169,6 +174,8 @@ Apply a targeted, instruction-based edit to an existing image (Seedream i2i mode
 ## Video Generation (`generate_video` + `check_generation_status`)
 
 Generate videos from text prompts using Seedance models. Video generation is **async** — you get a `task_id` back and must poll `check_generation_status` (the unified status tool — works for video task IDs and image visual IDs). Note the parameter name: `check_generation_status` takes `generation_id`, not `task_id` — pass the `task_id` value there.
+
+> **A talking avatar reading a script?** For subtitles (SRT) spoken by one avatar, one clip per segment, use the Avatar Generator tools (see *Avatar Generator* below), not `generate_video` clip by clip.
 
 > **Audio default:** Videos should be generated **with audio** by default. Pass `audio_sync=true` and use an audio-capable model (`1.5 Pro`, `2.0 Pro`, `2.0 Pro-Fast`) unless the user explicitly asks for a silent / no-audio video. This is especially important when the prompt contains speech cues like "make it say", "says", "speaks", "narrates", "sings", "voiceover", or references music, dialogue, or sound effects. Audio doubles generation cost (2x) — mention this once when the user's prompt is expensive or ambiguous, but don't ask permission for every clip.
 
@@ -331,65 +338,557 @@ or all person slots are used.
 6. If status is "failed", the response includes error details
 ```
 
+### Credits before you start — `estimate_video`
+
+`estimate_video` says what a `generate_video` or `finalize_draft_video` call would cost: the figure ProjectReverie shows before the user starts it. It starts nothing and spends nothing. Call it with what you will pass to the job, and tell the user the credits first.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `model` | string | `"2.0 Mini"` | As in `generate_video`. Pass it explicitly, the same one the job will get | No |
+| `duration` | int | `5` | Seconds. `-1` (Smart duration) is priced at the model's longest clip | No |
+| `resolution` | string | the model's default | As in `generate_video`. With `draft_task_id`: `"1080p"` (default) or `"4K"` | No |
+| `generate_audio` | bool | `false` | `true` when the clip will have audio. There is no `audio_sync` here: a job with `audio_sync=true` is `generate_audio=true` | No |
+| `draft` | bool | `false` | Draft mode, always priced at 480p | No |
+| `reference_video_urls` | list[str] | `null` | The clips the job will take. Their length adds to the cost, and the server measures them | No |
+| `draft_task_id` | string | `null` | Prices finalizing this finished draft instead. The draft decides everything but `resolution` | No |
+
+Returns `credits`, or an `error`: `invalid_params` with a `reason` for an unknown model, and `status_code` 404 when `draft_task_id` isn't a finished draft of the user's. The rules for the figure are in *Credits before a job starts* below.
+
+```
+estimate_video(model="2.6", resolution="1080p", duration=8, generate_audio=True)   # → credits: {C}
+estimate_video(draft_task_id="{draft task_id}", resolution="4K")   # before finalize_draft_video(task_id=…, resolution="4K")
+```
+
 ---
 
-## Newer models: Seedream `"5.5"` and Seedance `"2.5 Flash"`
+## Newer models: Seedream `"5.5"`, Seedance `"2.6"` and Seedance `"2.5 Flash"`
 
-Both models take the same tools and parameters as the models above. This section lists only what is different about them. Some notes elsewhere in this file say a feature is "`5.0-Pro` / `5.0-Flash` only" or "`"2.5"` only". The tables below say whether that feature also works on these two models. `list_models` is the live source for every flag and price.
+These models take the same tools and parameters as the models above. This section lists only what is different about them. Some notes elsewhere in this file say a feature is "`5.0-Pro` / `5.0-Flash` only" or "`"2.5"` only", or that 4K video is "`2.0 Pro` only". Those notes were written before these models. The tables below say which of those features each newer model has, and they are the ones to follow: `task_type`, audio-only references and `"mov"` output work on `"2.6"`, `"2.5"` and `"2.5 Flash"`; 4K works on `"2.6"` and `"2.5"` as well as `2.0 Pro`; Draft is the one feature that is still `"2.5"` only. `list_models` is the live source for every flag and price.
 
 ### Seedream `"5.5"` — `generate_image`, `edit_image`
 
-The newest Seedream. Like `5.0-Pro`, it makes one image per call, at 1K–2K. It differs from `5.0-Pro` in three ways: it makes transparent images from a text prompt alone, it splits an image into up to 29 layers, and it doesn't support interactive editing.
+The newest Seedream. Like `5.0-Pro`, it makes one image per call. It differs from `5.0-Pro` in four ways: it goes above 2K (`"3K"` and `"4K"`, up to 8,294,400 px), it makes transparent images from a text prompt alone, it splits an image into up to 29 layers, and it doesn't support interactive editing.
 
 | | `"5.5"` |
 |---|---|
 | Model id | `dola-seedream-5-5-261028` |
-| `resolution` | `"1K"`, `"1.5K"`, `"2K"`. No 3K or 4K. Output is capped at 4,624,220 px; ModelArk refuses anything under 921,600 px |
+| `resolution` (`generate_image`) | `"1K"`, `"1.5K"`, `"2K"`, `"3K"`, `"4K"`. `"1K"`–`"2K"` are capped at 4,624,220 px. `"3K"` is about 6.2–6.6 million px and `"4K"` 8.1–8.3 million px, up to the model's cap of 8,294,400 px (exact sizes below). ModelArk refuses anything under 921,600 px |
+| `aspect_ratio` at `"3K"` / `"4K"` | A fixed ratio is required: `"1:1"`, `"16:9"`, `"9:16"`, `"4:3"`, `"3:4"`, `"3:2"`, `"2:3"`, `"21:9"` or `"4:5"`. `"adaptive"` is refused at these two sizes (it works up to `"2K"`). Use `"3:2"` and `"2:3"` only at these two sizes |
+| `size` (`edit_image`) | `"2K"` when left out. At `"1K"`, `"1.5K"` and `"2K"` the output keeps the source image's aspect ratio and `aspect_ratio` is ignored. At `"3K"` and `"4K"`, pass `aspect_ratio` too (the same nine ratios); without it the call is refused. The output takes that ratio, so pick the one closest to the source image |
 | `batch_size` | **1 only**. Single-image model; don't pass batch params |
 | `reference_image_urls` | Up to 9 (the platform cap) |
 | `output_format` | `"png"` (the default on `5.5`) or `"jpeg"` |
 | `optimize_prompt` | Standard only. `"fast"` quietly runs as standard |
 | `background` | `"transparent"` returns a PNG with an alpha channel, from **text alone or with any number of references**. Unlike `5.0-Pro` / `5.0-Flash`, no input needs an alpha channel. `output_format` must be omitted or `"png"`. Left out or set to `"opaque"`, the image is opaque: the backend sends `opaque` for you, because ModelArk's own default (`auto`) can return alpha unasked. `"auto"` is not accepted |
-| `edit_image(mode="layers")` | Base image + up to **29** layers (16 on `5.0-Pro` / `5.0-Flash`). Same return shape and restacking rules as *Decompose into layers*. Not combinable with `background` |
+| `edit_image(mode="layers")` | Base image + up to **29** layers (16 on `5.0-Pro` / `5.0-Flash`). Same return shape and restacking rules as *Decompose into layers*. A split is **at most `"2K"`**: with `size` left out it is sized from the source image, and `size="3K"` / `"4K"` is refused. Not combinable with `background` |
 | Interactive editing (`<point>` / `<bbox>` tags) | **Not supported**. Use `5.0-Pro` or `5.0-Flash` |
 | `seed` / `guidance_scale` | Rejected, as on every current Seedream |
-| List price (USD) | $0.020 per output image up to 2,601,123 px (every 1K and 1.5K size), $0.035 above (2K), **plus $0.008 per input image** (references and the `edit_image` source; none are free). In a layer split, every output image (base + each layer) bills at its own size tier |
+| List price (USD) | Three tiers per output image, by its pixel count: $0.020 up to 2,601,123 px (every `"1K"` and `"1.5K"` size), $0.035 up to 4,624,220 px (`"2K"`), **$0.079 above that (every `"3K"` and `"4K"` size)**. **Plus $0.008 per input image** (references and the `edit_image` source; none are free). In a layer split, every output image (base + each layer) bills at its own size tier, and a split never reaches the $0.079 tier. `list_models` shows the tiers as `pricePerUnit` plus `priceTiers`: each entry is the price of an output of more than `abovePixels` |
 | Rate limit | 50 images per minute per account by default (since 2026-12-01). A layer split reserves 30 of those up front and returns what it doesn't use, so two splits in one minute can hit the limit. Space them out |
+
+Exact output sizes at `"3K"` and `"4K"` (width×height in px):
+
+| `aspect_ratio` | `"3K"` | `"4K"` |
+|---|---|---|
+| `"1:1"` | 2560×2560 | 2880×2880 |
+| `"16:9"` | 3328×1872 | 3840×2160 |
+| `"9:16"` | 1872×3328 | 2160×3840 |
+| `"4:3"` | 2944×2208 | 3296×2472 |
+| `"3:4"` | 2208×2944 | 2472×3296 |
+| `"3:2"` | 3120×2080 | 3504×2336 |
+| `"2:3"` | 2080×3120 | 2336×3504 |
+| `"21:9"` | 3864×1656 | 4368×1872 |
+| `"4:5"` | 2272×2840 | 2560×3200 |
+
+**Ask before choosing `"3K"` or `"4K"`. They cost more.** Both bill at $0.079 per image at list price: about 2.3× a `"2K"` image ($0.035) and about 4× a `"1K"` one ($0.020). `"3K"` and `"4K"` cost the same, so the choice between those two is about pixel size, not price. Stay at `"2K"` or below unless the user asks for a larger image; when they do, tell them the difference and let them choose.
 
 Pick `"5.5"` for transparent assets made from a prompt (stickers, logos, cut-out product shots) and for layer splits with many elements. For a cheaper single image, pick `5.0-Flash`. To point at a region with `<point>` / `<bbox>`, pick `5.0-Pro`.
 
 ```
 generate_image(prompt="Flat vector sticker of a red fox, thick white outline", model="5.5", resolution="1K", background="transparent")
 edit_image(prompt="Split the title text and each product from the background", image_url="{url}", model="5.5", mode="layers")
+# Above 2K, after the user has agreed to the higher price:
+generate_image(prompt="Wide product hero shot on a marble counter, soft window light", model="5.5", resolution="4K", aspect_ratio="16:9")
+edit_image(prompt="Change the background to a beach at sunset", image_url="{url}", model="5.5", size="4K", aspect_ratio="16:9")
 ```
 
-### Seedance `"2.5 Flash"` — `generate_video`
+### Seedance `"2.6"` and `"2.5 Flash"` — `generate_video`
 
-The cheaper member of the Seedance 2.5 series. It behaves like `"2.5"` except for the rows marked **differs** below.
+`"2.6"` is the newest Seedance. It follows the 2.5-series rules (clips up to 30 s, `task_type`, audio-only references, `"mov"` output) and differs from `"2.5"` in two ways: it has **no 480p** and **no Draft**. `"2.5 Flash"` is the cheaper member of the 2.5 series. The table has `"2.5"` in the middle for comparison. Rows marked **differs** are where a model departs from `"2.5"`.
 
-| | `"2.5"` | `"2.5 Flash"` |
-|---|---|---|
-| Model id | `dreamina-seedance-2-5-260628` | `dreamina-seedance-2-5-flash-261115` |
-| `resolution` | 480p / 720p / 1080p | **differs:** 480p / 720p only |
-| References (`reference_image_urls` / `reference_video_urls` / `reference_audio_urls`) | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio |
-| `draft` + `finalize_draft_video` | Yes (480p preview → 1080p final) | **differs:** no. `draft=true` is rejected; check the preview at 480p instead |
-| List price (USD per 1M tokens) | 10.70 (6.40 with a video input); 1080p 11.7 (7.0) | **differs:** 7.0 (4.3 with a video input) |
-| `duration` | 4–30 s; `-1` = Smart duration | same |
-| `aspect_ratio="adaptive"` (Smart ratio) | Yes | same |
-| `first_frame_url` / `last_frame_url` | Yes / Yes | same |
-| `generate_audio` | Yes. Pass `true` by default, as with every audio-capable model | same |
-| Audio-only references | Yes | same |
-| `task_type` | All five intents, with the locks in the `task_type` table | same. Any note in this file that says `task_type` is "`"2.5"` only" covers `"2.5 Flash"` too |
-| `output_format` | `"mp4"` / `"mov"` | same |
-| `seed`, `watermark`, `return_last_frame` | Yes | same |
-| `frames`, `camera_fixed`, `service_tier="flex"`, 4K | Rejected | same |
+| | `"2.6"` | `"2.5"` | `"2.5 Flash"` |
+|---|---|---|---|
+| Model id | `dreamina-seedance-2-6-261215` | `dreamina-seedance-2-5-260628` | `dreamina-seedance-2-5-flash-261115` |
+| `resolution` | **differs:** 720p / 1080p / 4K. **No 480p**: `resolution="480p"` is refused | 480p / 720p / 1080p / 4K | **differs:** 480p / 720p only |
+| `resolution` left out | **differs:** 720p | 480p | 480p |
+| 4K | Yes. One 4K job at a time per model: while one renders, a second is refused with a "try again" error (429). Wait a few minutes, or offer 1080p | same | **differs:** no 4K |
+| 1080p and 4K encoding | 10-bit H.265/HEVC (720p is 8-bit). Some playback environments can't play it; VLC, mpv and QuickTime Player can. Say so when the user picks 1080p or 4K | same (480p and 720p are 8-bit) | n/a |
+| References (`reference_image_urls` / `reference_video_urls` / `reference_audio_urls`) | 30 images + 10 videos + 10 audio | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio |
+| `draft` + `finalize_draft_video` | **differs:** no. `draft=true` is refused. For a Draft preview, use `"2.5"` | Yes (480p preview → 1080p final by default, or 4K) | **differs:** no. `draft=true` is refused; check the preview at 480p instead |
+| List price (USD per 1M tokens; with a video input in brackets) | **differs:** 720p 11.70 (7.00); 1080p 12.80 (7.70); 4K 5.20 (3.20) | 480p / 720p 10.70 (6.40); 1080p 11.70 (7.00); 4K 4.70 (2.90) | **differs:** 480p / 720p 7.0 (4.3) |
+| `duration` | 4–30 s; `-1` = Smart duration | same | same |
+| `aspect_ratio="adaptive"` (Smart ratio) | Yes | same | same |
+| `first_frame_url` / `last_frame_url` | Yes / Yes | same | same |
+| `generate_audio` | Yes. Pass `true` by default, as with every audio-capable model | same | same |
+| Audio-only references | Yes | same | same |
+| `task_type` | All five intents, with the locks in the `task_type` table | same | same |
+| `output_format` | `"mp4"` / `"mov"` | same | same |
+| `seed`, `watermark`, `return_last_frame` | Yes | same | same |
+| `frames`, `camera_fixed`, `service_tier="flex"` | Rejected | same | same |
 
-Pick `"2.5 Flash"` when the user wants 2.5 features at a lower price and 720p is enough. Those features are clips up to 30 s, video edit / extend, and audio-only references. Pick `"2.5"` for 1080p, for more references, or for a Draft preview. Video and audio reference URLs follow the same hosting rule as on `"2.5"`: account-hosted or `asset://`.
+Any note in this file that says `task_type`, audio-only references or `"mov"` output is "`"2.5"` only" covers `"2.6"` and `"2.5 Flash"` too. Video and audio reference URLs follow the same hosting rule on all three models: account-hosted or `asset://`. A digital character (`asset://asset-…` in `reference_image_urls`) works on all three.
+
+**Which one to pick**
+
+| The user wants… | Pick |
+|---|---|
+| The newest model, at 720p or higher | `"2.6"` |
+| 480p, a Draft preview before the full render, or about 9% lower cost at the same resolution | `"2.5"` |
+| The cheapest 2.5-series clip, at 720p or below, with 10 / 5 / 5 references or fewer | `"2.5 Flash"` |
+
+- **Suggest 720p unless the user asks for more.** On `"2.6"` it is also what you get when `resolution` is left out.
+- **Ask before choosing 1080p or 4K. They cost more.** Cost follows pixels × seconds, so at the same length a 1080p clip costs about 2.5× the 720p one and a 4K clip about 4×. The 4K rate per token is lower, but a 4K clip has 9× the pixels of a 720p one. At list price a 5 s `"2.6"` clip with no video input is about $1.27 at 720p, $3.14 at 1080p and $5.10 at 4K. Tell the user the difference and let them choose.
+- **Length costs too.** A 30 s clip costs about six times a 5 s one. Confirm long clips the same way.
+- The user pays in credits. The prices above are list prices in USD; `list_models` has the live rates and `usdPerCredit` to convert them.
+- `"2.0 Mini"` is still the tool's default model. Reach for `"2.6"`, `"2.5"` or `"2.5 Flash"` when the user names one of them, or needs what only they have: clips longer than 15 s, video edit / extend, or audio-only references.
 
 ```
+generate_video(prompt="...", model="2.6", resolution="720p", duration=8, generate_audio=True)
+generate_video(prompt="Extend the video: the drone keeps rising over the city at dusk", model="2.6", task_type="extend", reference_video_urls=["{account-hosted mp4}"], generate_audio=True)
+generate_video(prompt="...", model="2.5", draft=True)   # 480p preview; promote it with finalize_draft_video
 generate_video(prompt="...", model="2.5 Flash", resolution="720p", duration=12, generate_audio=True)
-generate_video(prompt="Extend the video: the drone keeps rising over the city at dusk", model="2.5 Flash", task_type="extend", reference_video_urls=["{account-hosted mp4}"], generate_audio=True)
 ```
+
+For prompt writing on these three models, see `prompts-guide/seedance-2.5-prompt-guide.md` and `prompts-guide/seedance-2.5-2.6-tutorial.md` (load them only when the user asks for prompt help).
+
+---
+
+## Avatar Generator (`get_avatar_options` → `estimate_avatar_job` → `create_avatar_job`)
+
+The Avatar Generator turns subtitles (SRT text) into one talking-avatar video clip per subtitle segment, all with the same avatar. It runs as a **job**: the server splits the subtitles into clips, generates them `parallelism` at a time, charges each clip as it is generated, and files the finished clips into a project.
+
+**Use it when** the user has a script or subtitles for one avatar to speak, e.g. "a talking avatar reading this script" or "turn this SRT into avatar clips". **Don't** call `generate_video` once per line for this, and don't build a flow for it: the job does the segmentation, keeps the same avatar and voice in every clip, and lets the user redo single clips. For one talking clip with no subtitles, `generate_video` is still the right tool.
+
+Eleven tools, all on the main `reverie` connection:
+
+| Tool | What it does | Spends credits |
+|---|---|---|
+| `get_avatar_options` | Lists the models, resolutions, voices and limits a job can use | No |
+| `estimate_avatar_job` | Prices a job and shows how the subtitles split into clips | No |
+| `create_avatar_job` | Starts the job | **Yes** |
+| `list_avatar_jobs` | Lists the user's jobs, newest first | No |
+| `get_avatar_job` | One job: status, clip counts, credits spent, zip | No |
+| `list_avatar_clips` | A job's clips in subtitle order, with each finished clip's video URL | No |
+| `estimate_avatar_regenerate` | Prices regenerating clips | No |
+| `regenerate_avatar_clips` | Generates clips again, or retries failed ones | **Yes** |
+| `lock_avatar_clips` | Locks finished clips so a regenerate skips them, or unlocks them | No |
+| `cancel_avatar_job` | Stops a job; its queued clips are cancelled and never charged | No |
+| `get_avatar_job_zip` | One zip of the job's finished clips | No |
+
+### Order of calls
+
+```
+1. get_avatar_options()                 → models, resolutions, voices, limits
+2. Pick the avatar with the user        → an asset:// image (see "The avatar" below)
+3. estimate_avatar_job(srt, model, resolution[, voice_id])
+                                        → clip_count, credits, needs_confirmation
+4. Show the user the clip count and the credits. Create only once they agree.
+5. create_avatar_job(srt, model, resolution, avatar_uri,
+                     expected_credits=<credits from step 3>,
+                     client_request_id=<a new UUID>, ...)
+                                        → the job, status "running", job_url
+6. get_avatar_job(job_id) every 15-30 s while status is "running"
+7. list_avatar_clips(job_id)            → each finished clip's asset_url
+   get_avatar_job_zip(job_id)           → one zip of the finished clips
+```
+
+After the job: `lock_avatar_clips` the takes the user likes, `estimate_avatar_regenerate` + `regenerate_avatar_clips` to redo the rest, `cancel_avatar_job` to stop a job that is still running.
+
+### Money rules
+
+1. **Always show `estimate_avatar_job`'s credits first.** Run it before every `create_avatar_job` and show the user the clip count and the credits. The server does the segmentation (short cues are merged, long ones are split to fit the model's clip length), so the clip count can differ from the number of subtitle cues. Create only once the user agrees.
+2. **`expected_credits` is the estimate's figure.** Pass the `credits` that `estimate_avatar_job` returned, never a number of your own. If the price has moved since, the job is refused with 409 `estimate_changed` and the new figure: show the user the new figure, then call again with it.
+3. **`confirmed_large=true` only after the user agrees.** An estimate with `needs_confirmation: true` (at or above `confirm_threshold_credits` from `get_avatar_options`) is a large job. Ask the user about that figure, then create with `confirmed_large=true`. Without it the job is refused with 409 `confirm_required`. Never pass it to get past the refusal on your own.
+4. **A new `client_request_id` for each job.** Use a new unique id (a UUID) for each job you mean to start. Send the same id again only to retry the same call, e.g. after a timeout. A repeat returns the job the first call made and never starts or charges a second one, so a reused id does **not** create a job from new arguments.
+5. **`replayed: true` means no new job was made.** The result is the job an earlier call with that `client_request_id` created. Don't tell the user a second job started, and don't expect new arguments to have applied.
+6. **Each clip is charged as it is generated**, not the whole job up front. `cancel_avatar_job` stops the clips that have not started, and those are never charged. Clips already running finish and are charged.
+7. **A refused call creates nothing and charges nothing.** Both estimate tools spend nothing. A voice does not change the price.
+8. **Regenerating has the same rules and no retry key.** See `regenerate_avatar_clips` below before repeating one of its calls.
+
+### The avatar and the voice
+
+The avatar is an `asset://` image, passed as `avatar_uri`. Three sources:
+
+- a preset digital character: `list_digital_characters`;
+- one of the user's verified people: `list_private_assets`;
+- one of the user's private characters: `list_private_assets(library="characters")`.
+
+Show the candidates and let the user pick, as for any human subject in video (see *Human subjects in video* above).
+
+The voice is optional (`voice_id`):
+
+- a library voice: a `voices[].id` from `get_avatar_options`. Each voice has `name`, `description`, `gender`, `age_band`, `tone`, `language`, `sample_url` and `duration_ms`;
+- a voice of one of the user's own characters: a `private_voices[].id`. It is an `asset://` voice id and works **only** with the avatars listed in its `avatar_uris`;
+- left out: Auto, the model picks a voice.
+
+A voice needs a model whose `max_reference_audios` is above 0. A model with 0 can't take one.
+
+### `get_avatar_options`
+
+No arguments. Returns:
+
+| Field | Meaning |
+|---|---|
+| `models[]` | `name`, `label`, `resolutions`, `max_reference_audios` (0 = the model can't take a voice) |
+| `default_model`, `default_resolution` | What to suggest when the user has no preference |
+| `max_parallelism` | The plan's limit on clips generated at once |
+| `confirm_threshold_credits` | A job or a regenerate estimated at or above it needs `confirmed_large=true` |
+| `voices[]` | Library voices (fields above) |
+| `private_voices[]` | Voices of the user's own characters (`id`, `avatar_uris`) |
+
+Take `model` and `resolution` from this result. Don't assume the `generate_video` model list applies.
+
+### `estimate_avatar_job`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `srt` | string | The raw SRT text. | **Yes** |
+| `model` | string | A `models[].name` from `get_avatar_options`, e.g. `"2.0 Pro-Fast"`. | **Yes** |
+| `resolution` | string | One of that model's `resolutions`, e.g. `"720p"`. | **Yes** |
+| `voice_id` | string | Optional voice to check against the model. It does not change the price. | No |
+
+Returns `clips` (each with `position`, `start_ms`, `end_ms`, `text`, `duration_s`, `credits`, `cue_indices`), `clip_count`, `credits` (the total: this is `expected_credits`), `needs_confirmation` and `warnings` (e.g. empty cues dropped).
+
+On failure it returns `status_code` and `error`: 422 with `errors[{line, message}]` for subtitles that can't be read, or a `detail` saying the model, resolution or voice isn't available.
+
+### `create_avatar_job`
+
+Returns at once with the job `running`. Poll `get_avatar_job`.
+
+| Parameter | Type | Default | Notes | Required |
+|-----------|------|---------|-------|----------|
+| `srt` | string | — | The raw SRT text, the same text that was estimated. | **Yes** |
+| `model` | string | — | A `models[].name` from `get_avatar_options`. | **Yes** |
+| `resolution` | string | — | One of that model's `resolutions`. | **Yes** |
+| `avatar_uri` | string | — | The avatar's `asset://` image. | **Yes** |
+| `expected_credits` | int | — | The `credits` that `estimate_avatar_job` returned (money rule 2). | **Yes** |
+| `client_request_id` | string | — | A new UUID for each job; the same one only for a retry (money rule 4). | **Yes** |
+| `voice_id` | string | Auto | A `voices[].id`, or a `private_voices[].id` (only with an avatar in its `avatar_uris`). Needs a model with `max_reference_audios` above 0. | No |
+| `generate_audio` | bool | `true` | `false` makes silent clips in which the avatar still mouths the line. It can't be combined with a voice. This is a parameter of the job, not the `generate_audio` tool. | No |
+| `ratio` | string | `"adaptive"` | `"adaptive"` (follows the avatar image), `"9:16"`, `"16:9"`, `"1:1"`, `"3:4"` or `"4:3"`. | No |
+| `shot` | string | `"close_up"` | `"close_up"` or `"medium_close_up"` (from the chest up). | No |
+| `camera` | string | `"auto"` | `"auto"` or `"fixed"` (a still camera in every clip). | No |
+| `style_instruction` | string | — | Visual direction added to every clip, e.g. lighting or background. 200 characters at most. | No |
+| `project_name` | string | `"General"` | Project to file the clips into (case-insensitive, from `list_projects`). | No |
+| `parallelism` | int | `1` | Clips generated at once, at most `max_parallelism` from `get_avatar_options`. | No |
+| `confirmed_large` | bool | — | `true` only after the user has agreed to an estimate with `needs_confirmation: true` (money rule 3). | No |
+
+Returns the job: `id`, `status`, `clip_count`, `estimated_credits`, `credits_spent`, `counts`, `avatar`, `voice`, the settings above, `zip_status`, `job_url` (its page in ProjectReverie) and `replayed`.
+
+Failures come back as `status_code` and `error` (`detail`, and for the coded ones `code` and `credits`):
+
+| Status | `code` | What to do |
+|---|---|---|
+| 409 | `estimate_changed` | The price moved. Show the user the new `credits`, then call again with it. |
+| 409 | `confirm_required` | A large job. Ask the user, then call again with `confirmed_large=true`. |
+| 402 | `insufficient_credits` | Not enough credits (`available_credits` says how many there are). Tell the user. |
+| 403 | — | The account may not generate, e.g. it is suspended. `detail` says why. Don't retry. |
+| 422 | — | Subtitles, a model, a voice, an avatar or a parallelism that can't be used. Fix the argument. |
+
+### `list_avatar_jobs`
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `limit` | int | 10 | Jobs per page, 1–100. |
+| `offset` | int | 0 | Jobs to skip, for the next page. |
+
+Returns `items` (`id`, `status`, `avatar_name`, `voice_name`, `model`, `resolution`, `clip_count`, `counts` by clip status, `created_at`), `total`, `offset` and `limit`.
+
+### `get_avatar_job`
+
+`get_avatar_job(job_id)`: `job_id` is the job's `id`, from `create_avatar_job` or `list_avatar_jobs`. Poll it every 15–30 seconds while `status` is `"running"`. A clip takes a minute or more, and a job runs `parallelism` clips at a time.
+
+Returns `id`, `status`, `counts` (`queued`, `running`, `done`, `failed`, `cancelled`, `locked`), `clip_count`, `estimated_credits`, `credits_spent` (the credits charged so far), `avatar`, `voice`, the job's settings, `zip_status`, `zip_url` (when the zip is ready) and `job_url`. A job that isn't the user's, or doesn't exist, comes back as 404 (`status_code`).
+
+| Job `status` | Meaning |
+|---|---|
+| `running` | Clips are still queued or generating. Keep polling. |
+| `done` | Every clip finished. |
+| `partial` | Some clips finished; others failed or were cancelled. |
+| `failed` / `cancelled` | No clip finished. |
+
+| `zip_status` | Meaning |
+|---|---|
+| `none` | No zip has been built. |
+| `building` | A build is running. |
+| `ready` | `zip_url` is set. |
+| `stale` | Clips changed since the zip was built. |
+| `failed` | The build failed. |
+
+### `list_avatar_clips`
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `job_id` | string | — | The job's `id`. Required. |
+| `limit` | int | 50 | Clips per page, 1–200. |
+| `offset` | int | 0 | Clips to skip, for the next page. |
+
+Returns `items`, `total`, `offset` and `limit`, in subtitle order. Each clip has `id`, `position`, `text`, `duration_s`, `status` (`queued` / `running` / `done` / `failed` / `cancelled`), `locked`, `generation_count`, `visual_id`, `asset_url` (the video, once done), `poster_url`, `error_code` and `error_message` (when failed), `estimated_credits` and `credits_charged` (summed over every take).
+
+A finished clip is also a visual in the job's project, so `list_visuals` finds it too.
+
+### `estimate_avatar_regenerate`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `job_id` | string | The job's `id`. | **Yes** |
+| `clip_ids` | string[] | Clip ids from `list_avatar_clips`. Left out: prices every clip of the job. | No |
+
+Returns `new` (the clips that would run again: done, failed or cancelled ones that aren't locked), `skipped_locked`, `skipped_busy` (queued or running clips, left alone) and `credits` (this is `expected_credits` for `regenerate_avatar_clips`).
+
+Failures: 422 `model_unavailable` when the job's model has been switched off since the job was created (its clips can't be generated again: start a new job), 404 for a job or clip that isn't the user's.
+
+### `regenerate_avatar_clips`
+
+Generates clips again, or retries failed ones. Run `estimate_avatar_regenerate` with the same `clip_ids` first and show the user the credits.
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `job_id` | string | The job's `id`. | **Yes** |
+| `expected_credits` | int | The `credits` that `estimate_avatar_regenerate` returned for the same `clip_ids`. A different price is refused with 409 `estimate_changed` and the new figure. | **Yes** |
+| `clip_ids` | string[] | Clip ids from `list_avatar_clips`. Left out: regenerates **every** clip that isn't locked or busy. | No |
+| `confirmed_large` | bool | `true` only after the user has agreed to an estimate at or above `confirm_threshold_credits`. | No |
+
+- A new take replaces the clip's video (the old one stays in the project) and is charged **on top of** the earlier takes.
+- Locked clips are never regenerated, and queued or running clips are left alone. Both are reported as skipped, not as an error.
+- A finished or cancelled job starts running again, so poll `get_avatar_job` as after a create.
+- **There is no `client_request_id` here.** Repeating the call while the clips are still queued or running queues nothing (`new: 0`). Once they have finished, the same call generates and charges them again. Before repeating a call that may have gone through, check `list_avatar_clips`.
+
+Returns what was queued: `new`, `skipped_locked`, `skipped_busy` and `credits`. `new: 0` means nothing ran and nothing is charged.
+
+Failures: 409 `estimate_changed` / `confirm_required` (with `credits`), 402 `insufficient_credits` (with `credits` and `available_credits`), 422 `model_unavailable` (the job's model has been switched off: start a new job instead), 403 when the account may not generate, 404 for a job or clip that isn't the user's.
+
+### `lock_avatar_clips`
+
+Lock the takes the user is happy with before regenerating the rest. Only a finished (`done`) clip can be locked. Unlocking always works.
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `job_id` | string | The job's `id`. | **Yes** |
+| `locked` | bool | `true` to lock, `false` to unlock. | **Yes** |
+| `clip_ids` | string[] | Clip ids from `list_avatar_clips`. Left out: every clip. With `locked=true` that locks all the finished ones. | No |
+
+Returns `changed`: how many clips changed state. Named clips that aren't finished are skipped, not an error. 404 (`status_code`) for a job or clip that isn't the user's.
+
+### `cancel_avatar_job`
+
+`cancel_avatar_job(job_id)` stops a job. Its queued clips are cancelled and never charged. Clips already running finish and are charged, because the provider already has them. A job that isn't running is returned unchanged. Cancelled clips can be run later with `regenerate_avatar_clips`.
+
+Returns the job, as `get_avatar_job` does. `status` stays `"running"` until the clips in flight finish, then becomes `"partial"` (some clips finished, some were cancelled), `"cancelled"` (none finished) or `"done"` (nothing was left to cancel).
+
+### `get_avatar_job_zip`
+
+`get_avatar_job_zip(job_id)` gets one zip of the job's finished clips, and builds it if needed.
+
+- A zip that is ready comes back at once: `zip_status: "ready"` and `zip_url` (the download link).
+- Otherwise the call starts the build (`zip_status: "building"`), also for a zip made before clips were regenerated. Then poll `get_avatar_job` every 10–20 seconds until its `zip_status` is `"ready"` (`zip_url` is set) or `"failed"`.
+- Calling it again after `"failed"` starts the build over. Retry once, then tell the user. Don't loop.
+- For a single clip, use its `asset_url` from `list_avatar_clips` instead.
+
+Failures: 409 `not_done` when no clip has finished yet, 404 for a job that isn't the user's, 503 when the build couldn't be started.
+
+### Example
+
+```
+get_avatar_options()
+# → models[] (name, resolutions, max_reference_audios), max_parallelism,
+#   confirm_threshold_credits, voices[], private_voices[]
+
+estimate_avatar_job(srt="{the SRT text}", model="2.0 Pro-Fast", resolution="720p")
+# → clip_count: {N}, credits: {C}, needs_confirmation: false
+# Tell the user: "{N} clips, {C} credits. Go ahead?"  Wait for the answer.
+
+create_avatar_job(srt="{the same SRT text}", model="2.0 Pro-Fast", resolution="720p",
+                  avatar_uri="asset://asset-…", expected_credits={C},
+                  client_request_id="{a new UUID}", project_name="Launch video")
+# → {id: "{job_id}", status: "running", replayed: false, job_url: "…"}
+
+get_avatar_job(job_id="{job_id}")        # every 15-30 s until status is no longer "running"
+list_avatar_clips(job_id="{job_id}")     # asset_url per finished clip
+get_avatar_job_zip(job_id="{job_id}")    # one zip; poll get_avatar_job for zip_status "ready"
+```
+
+`"2.0 Pro-Fast"` and `"720p"` are only examples: take the model and the resolution from `get_avatar_options`, and the clip count and the credits from the estimate.
+
+---
+
+## Enhance (`add_enhance_images` → `start_enhance_items` → `get_enhance_item`)
+
+Enhance upscales a photo to 2K and sharpens it while keeping it the same picture. The prompt is fixed on the server, so there is nothing to write. Each result is also saved as a visual in the `"Enhance"` project.
+
+**Use it when** the user wants the same photo, only bigger or sharper: "upscale this", "make this photo sharper", "higher resolution, don't change anything". **Don't** send that to `edit_image` with a prompt of your own: an edit follows its prompt and can change the picture. To change an image, `edit_image` is still the right tool.
+
+Seven tools, all on the main `reverie` connection:
+
+| Tool | What it does | Spends credits |
+|---|---|---|
+| `add_enhance_images` | Adds photos and returns what enhancing them will cost | No |
+| `start_enhance_items` | Enhances added photos, retries failed ones, or enhances finished ones again | **Yes** |
+| `list_enhance_items` | Lists the user's Enhance items, newest first | No |
+| `get_enhance_item` | One item: its status and, once done, the enhanced image | No |
+| `cancel_enhance_item` | Cancels an item that has not been sent to the model yet | No |
+| `dismiss_enhance_item` | Puts a failed item away for good, so it leaves the user's list | No |
+| `get_enhance_zip` | One zip of finished items as a download link | No |
+
+### Order of calls
+
+```
+1. Bring the photo into the account:
+     local file  → create_media_upload → PUT the bytes → finalize_media_upload → asset_url
+     web image   → import_image_url(url) → url
+2. add_enhance_images(image_urls=[...])  → items (status "pending"), rejected,
+                                           credits_per_image, credits
+3. Show the user `credits`. Start only once they agree.
+4. start_enhance_items(item_ids=[...])   → the items, status "processing"
+5. get_enhance_item(item_id) every 10-15 s while status is "processing"
+6. One image: its enhanced_url.  Several: get_enhance_zip(item_ids=[...]) → zip_url
+```
+
+After that: `start_enhance_items` again retries a `"failed"` item, `dismiss_enhance_item` clears one the user no longer wants, `cancel_enhance_item` stops one that has not reached the model, and `list_enhance_items` finds items from an earlier session.
+
+### Money rules
+
+1. **Adding is free and tells you the price.** `add_enhance_images` spends nothing. It returns `credits_per_image` (what each image costs when it finishes) and `credits` (the total for the items it accepted). Show the user `credits` before `start_enhance_items`, and never quote a figure of your own. On a bring-your-own-key account `credits_per_image` is 0.
+2. **Each image is charged when it finishes**, `credits_per_image` each, not when the batch starts.
+3. **A failed item costs nothing. Neither does one cancelled before its turn.**
+4. **An item the model is already working on can't be stopped.** `cancel_enhance_item` returns it still `"processing"`, and if it then finishes `"done"` it is charged like any other. Read the returned `status`, and only tell the user an item was cancelled, and nothing spent, when it says `"cancelled"`.
+5. **Starting an item twice never charges twice.** In `item_ids`, only `"pending"` and `"failed"` items are started. A `"processing"`, `"done"`, `"cancelled"` or `"dismissed"` item comes back unchanged.
+6. **`redo_item_ids` does charge again.** It enhances a `"done"` item again, for `credits_per_image` again when it finishes. Only pass an id the user asked to redo, after they have seen that cost.
+7. **The balance has to cover every item the call would start, or nothing starts.** `start_enhance_items` returns 402 with the `credits` needed and `available_credits`, and the items stay as they were. Pass fewer items, or ask the user to top up.
+
+### What a photo needs
+
+- **Format and size:** PNG, JPG or WebP, 10 MB at most, long edge of 512 px or more. Anything else is refused, per URL, in `rejected`.
+- **Where it comes from:** an account-hosted URL (the `asset_url` from `finalize_media_upload`, or the `url` from `import_image_url`) is used as it is. Any other public http(s) URL is imported into the account first. No file bytes pass through a tool.
+- **It holds a reference slot until it is enhanced.** An upload or import counts as one of the user's unused references until its item has been enhanced, and that budget is small on a small plan (see `get_generation_capacity`). Add and start a few images at a time, rather than uploading a large batch first.
+- **Don't delete an upload before its item is done.**
+
+### `add_enhance_images`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `image_urls` | string[] | 1–20 image URLs per call (see *What a photo needs*) | Yes |
+| `filenames` | string[] | Display names, one per URL in the same order. Used in the Enhance page and for the file's name in the zip | No |
+
+Returns:
+
+| Field | Meaning |
+|---|---|
+| `items[]` | One per accepted URL, `status` `"pending"`: `id`, `filename`, `source_url`, `source_width`, `source_height` |
+| `rejected[]` | The URLs that were refused: `image_url`, `error`, `reason`. Errors include `unsupported_media`, `image_too_small`, `file_too_large`, `unreachable_url` and `invalid_params`; `budget_exceeded` also carries `manage_url`, `held` and `limit` |
+| `credits_per_image` | Charged for each image that finishes; 0 on a bring-your-own-key account. Present when at least one URL was accepted |
+| `credits` | The total for all of `items`. Present when at least one URL was accepted |
+
+A call can accept some URLs and refuse others: check both lists. `budget_exceeded` means the user's references are full: show them the `manage_url`, where they choose what to delete, and don't delete an upload on your own. A bad argument (not 1–20 URLs, or `filenames` that doesn't have one name per URL) returns `{"error": "invalid_params", "reason"}` and adds nothing.
+
+### `start_enhance_items`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `item_ids` | string[] | Item `id`s from `add_enhance_images` or `list_enhance_items`. `"pending"` and `"failed"` items are started; `"processing"`, `"done"`, `"cancelled"` and `"dismissed"` ones come back unchanged, so a finished item passed here is never charged twice | No |
+| `redo_item_ids` | string[] | `"done"` items to enhance again (the page's "Re-enhance"). Each is charged `credits_per_image` again when it finishes. An id here need not be repeated in `item_ids` | No |
+
+The call returns at once with the items `"processing"`. They run one after another, about 15–30 seconds each.
+
+A redo replaces the item's `enhanced_url` with the new result; the earlier one stays in the `"Enhance"` project as a visual. If the new pass fails or is cancelled, the item ends `"failed"` or `"cancelled"` with no `enhanced_url`, and nothing more is charged.
+
+A `"cancelled"` or `"dismissed"` item can't be restarted through either argument: add its image again.
+
+Returns `items`, as `get_enhance_item` returns them. Ids that are not the user's are left out. Failures (`status_code` and `error`): 402 when the balance doesn't cover every item this call would start (`error` has `code` `"insufficient_credits"`, `credits` and `available_credits`; nothing starts), 404 when none of the ids is one of the user's items.
+
+### `list_enhance_items`
+
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `status` | string | all | `"pending"`, `"processing"`, `"done"`, `"failed"` or `"cancelled"`. Any other value returns `invalid_params` |
+| `limit` | int | 100 | Items per page, 1–200 |
+| `offset` | int | 0 | Items to skip, for the next page |
+
+Returns `items` (as `get_enhance_item` returns them), newest first, `total` and `next_offset` (null on the last page). Items put away with `dismiss_enhance_item` are left out.
+
+### `get_enhance_item`
+
+`get_enhance_item(item_id)` checks one item (`item_id` is the item's `id`). Poll it every 10–15 seconds while `status` is `"processing"`. Items started together run one after another, so the last of a batch waits for the ones before it.
+
+| Field | Meaning |
+|---|---|
+| `id`, `filename`, `created_at` | The item |
+| `status` | `"pending"` (added, not started), `"processing"`, `"done"`, `"failed"`, `"cancelled"`, `"dismissed"` (failed, then put away) |
+| `source_url`, `source_width`, `source_height` | The photo that was added |
+| `enhanced_url` | The 2K image, when done |
+| `output_width`, `output_height` | The enhanced image's size |
+| `error_code`, `error_message` | Set when it failed. Retry with `start_enhance_items` |
+
+An item still `"processing"` 30 minutes after its turn should have come (the server was restarted, say) will not finish: cancel it with `cancel_enhance_item` and add the image again.
+
+404 (`status_code`) for an item that isn't the user's.
+
+### `cancel_enhance_item`
+
+`cancel_enhance_item(item_id)` cancels one item that has not been sent to the model yet (`item_id` is the item's `id`). What comes back depends on where the item was:
+
+| The item was | After the call | Charged |
+|---|---|---|
+| `"pending"`, or `"processing"` and still waiting its turn in its batch | `"cancelled"` | Never |
+| `"processing"`, the model already working on it | Still `"processing"`: it can't be stopped | Yes, when it finishes `"done"` |
+| `"processing"`, its model call began over 30 minutes ago | `"cancelled"` (it lost its task and would never finish) | Never |
+| `"done"`, `"failed"` or `"dismissed"` | Unchanged | — |
+
+Returns the item as `get_enhance_item` returns it, after the cancel. Read its `status` before telling the user anything (money rule 4). A cancelled item can't be restarted: add the image again. 404 (`status_code`) for an item that isn't the user's.
+
+### `dismiss_enhance_item`
+
+`dismiss_enhance_item(item_id)` puts one failed item away (`item_id` is the item's `id`), like "Dismiss" on a failed image of the Enhance page. The item leaves `list_enhance_items` and the page for good. It spends nothing.
+
+- **Only a `"failed"` item can be dismissed.** Any other answers 409 (`status_code`) and nothing changes.
+- **It can't be retried afterwards.** If the user may still want the image, retry it with `start_enhance_items` instead. Dismiss only when the user wants it gone.
+
+Returns the item as `get_enhance_item` returns it, now `"dismissed"` (also when it already was). 404 (`status_code`) for an item that isn't the user's.
+
+### `get_enhance_zip`
+
+| Parameter | Type | Notes | Required |
+|-----------|------|-------|----------|
+| `item_ids` | string[] | 1–50 item `id`s. Only `"done"` items go into the zip; the others are left out | Yes |
+
+Returns `zip_url` (the download link), `count` (images in the zip) and `missing` (filenames of done items whose image couldn't be fetched). The zip is built during the call, which can take a minute for many items. For a single image, use its `enhanced_url` from `get_enhance_item` instead.
+
+Failures (`status_code` and `error`): 404 when none of the ids is a finished item of the user's, 422 for no ids or more than 50, 502 `fetch_failed` when no image could be fetched, 503 `storage_unavailable` when the zip couldn't be stored.
+
+### Example
+
+```
+# A local photo: upload it first (see "Media inputs" under Utility Tools).
+create_media_upload(content_type="image/jpeg", size_bytes={bytes}, filename="portrait.jpg")
+# PUT the file to upload_url, then:
+finalize_media_upload(upload_id="{upload_id}")
+# → asset_url
+
+add_enhance_images(image_urls=["{asset_url}"], filenames=["portrait.jpg"])
+# → items: [{id: "{item_id}", status: "pending", source_width: …, source_height: …}],
+#   rejected: [], credits_per_image: {P}, credits: {C}
+# Tell the user: "Enhancing 1 photo costs {C} credits. Go ahead?"  Wait for the answer.
+
+start_enhance_items(item_ids=["{item_id}"])
+# → items: [{id: "{item_id}", status: "processing"}]
+
+get_enhance_item(item_id="{item_id}")    # every 10-15 s until status is no longer "processing"
+# → status: "done", enhanced_url: "…", output_width: …, output_height: …
+
+get_enhance_zip(item_ids=["{id_1}", "{id_2}"])   # only when the user wants several in one file
+```
+
+`{P}` and `{C}` are placeholders: take the credits from `add_enhance_images`, never from this page.
 
 ---
 
@@ -516,7 +1015,7 @@ Billed per minute of the **actual output**, after the job finishes. A failed, re
 | Generate with a reference video | $0.90 | `audio_video_ref` |
 | Separate tracks (summed across every returned track) | $0.05 | `audio_separation` |
 
-The live rates are in `list_models` → `audioModels[].pricesPerMinute`, and `usdPerCredit` converts them to credits. Pre-run estimates assume 1 minute of output for generation, and 2 tracks as long as the input for separation. Tell the user the real charge follows the actual length: a 1-minute clip split into voice + music bills about 2 minutes.
+The live rates are in `list_models` → `audioModels[].pricesPerMinute`, and `usdPerCredit` converts them to credits. Pre-run estimates (`estimate_generation`) assume 1 minute of output for generation, and 2 tracks as long as the input for separation. Tell the user the real charge follows the actual length: a 1-minute clip split into voice + music bills about 2 minutes.
 
 ### Preset voices (`speaker://`)
 `voices` takes premium preset voices from the Seed Speech TTS 2.0 voice list: https://docs.byteplus.com/en/docs/byteplusvoice/tts-voice-list. The ID is the part after `speaker://`, made of letters, digits, `_` and `-`. **Never invent an ID.** Display names often differ from IDs (the voice named "Blair" is `en_female_nadia_uranus_bigtts`), so copy the ID column.
@@ -575,6 +1074,54 @@ Generate text using Seed LLM models.
 - **1.6-flash** — Fastest, lowest cost.
 
 > These are Seed **LLM** models — the `2.0 Lite` / `2.0 Mini` here are text models, distinct from the Seedance **video** models of the same names.
+
+---
+
+## Credits before a job starts (`estimate_generation`)
+
+Three tools say what a job would cost before it starts. They start nothing and spend nothing. Show the user the credits first, and never quote a figure of your own.
+
+| Before | Call |
+|---|---|
+| `generate_image`, `edit_image`, `generate_text`, `generate_audio`, `separate_audio_tracks` | `estimate_generation(tool=…)` |
+| `create_variant` | `estimate_generation(tool="generate_image", …)`: it costs what `generate_image` would with the same settings. Pass the settings the variant will have, the inherited ones included |
+| `generate_video`, `finalize_draft_video` | `estimate_video` (see *Video Generation* above) |
+| `flow_run`, `flow_run_and_wait` | `flow_estimate_run` (see `flow-reference.md`) |
+
+The Avatar Generator has its own `estimate_avatar_job` and `estimate_avatar_regenerate`, and `add_enhance_images` returns the credits of an Enhance.
+
+### Rules
+
+- **The balance has to cover the estimate, or the job doesn't start.** A refused job answers with `status_code` 402 and an `error` that holds `code` `"insufficient_credits"`, `credits` (what it needs) and `available_credits` (what the user has). Nothing is charged. Tell the user both and ask them to top up; don't retry. A job that has started is never stopped for credits.
+- **What the finished job really used is what's billed**, so the charge can differ from the estimate.
+- **Pass what you will pass to the tool.** Anything left out counts as that tool's own default.
+
+### `estimate_generation` parameters
+
+| Parameter | Type | For which `tool` | Notes |
+|-----------|------|------------------|-------|
+| `tool` | string | — | **Required.** The tool you are about to call: `"generate_image"`, `"edit_image"`, `"generate_text"`, `"generate_audio"` or `"separate_audio_tracks"` |
+| `model` | string | all | As in that tool |
+| `resolution` | string | `generate_image` | |
+| `aspect_ratio` | string | `generate_image`; `edit_image` at `"3K"` / `"4K"` | |
+| `batch_size` | int | `generate_image` | The figure is for the whole batch |
+| `reference_image_count` | int | `generate_image` | How many reference images it will take, 0–9. Some models charge for them |
+| `size` | string | `edit_image` | |
+| `mode` | string | `edit_image` | `"edit"` or `"layers"`. `"layers"` is priced at a typical 6 output images; each one that comes back is billed |
+| `has_reference_video` | bool | `generate_audio` | `true` when you will pass `reference_video_url` (a higher rate). Priced at 1 minute of output |
+| `audio_url` | string | `separate_audio_tracks` | **Required for that tool:** the clip to split. The server measures it and prices 2 tracks of that length |
+
+Returns `credits`, or an `error` with the reason. An argument that doesn't belong to the tool is refused with `invalid_params`, and so is a model or size the tool would refuse.
+
+```
+estimate_generation(tool="generate_image", model="4.5", resolution="2K", batch_size=4)   # → credits: {C}
+# Tell the user: "4 images cost {C} credits. Go ahead?"  Then generate_image with the same settings.
+
+estimate_generation(tool="edit_image", model="5.5", size="4K", aspect_ratio="16:9")
+estimate_generation(tool="separate_audio_tracks", audio_url="{asset_url}")
+```
+
+`{C}` is a placeholder: take the credits from the tool, never from this page.
 
 ---
 
@@ -646,7 +1193,7 @@ Direct upload of a local file (image ≤10 MB; video ≤50 MB; audio ≤15 MB). 
 Returns all available models with their IDs, display names, and pricing. Call this first to see what's available. Audio models are listed in `audioModels`, each with `pricesPerMinute` (USD per output minute, keyed `audio` / `audio_video_ref` / `audio_separation`); `usdPerCredit` converts USD to credits.
 
 ### `get_credit_balance`
-Returns the current user's available credits along with `plan_slug` and `plan_credits_per_month`. Credits are the sole currency that gates generation — USD wallet balance is not exposed. Check before batch operations.
+Returns the current user's available credits along with `plan_slug` and `plan_credits_per_month`. Credits are the sole currency that gates generation — USD wallet balance is not exposed. Check before batch operations. A job starts only when `credits` covers its full estimated cost (see *Credits before a job starts* above); one that has started is never stopped for credits.
 
 ### `get_generation_capacity`
 No parameters. Returns the account's **concurrency** state, not a credit quota: `limit` (the plan's concurrent-generation ceiling), `in_flight` (generations currently pending/processing), and `available` (free slots right now). Pairs with `get_credit_balance` (which covers spend/credits) for pre-flight checks before a batch.
@@ -769,6 +1316,14 @@ permanently_delete_visual(visual_id="v_abc...")         # trashed id only
 
 ---
 
+## Flows (`flow_*` tools)
+
+The `flow_*` tools build and run graphs on the user's Flows canvas. Their call mechanics are in `flow-reference.md`, not in this file: read it before any `flow_*` call. `SKILL.md` → *Flows — when to use the canvas* says when a flow is the better choice than a direct tool.
+
+**A ready-made flow** (the user asks for a starter, a template, or the llao llao campaign): `flow_list_presets` → `flow_create_workspace_from_preset(preset_id, name=None)` → `flow_get_graph` → fill the inputs with `flow_update_node` → run. Don't rebuild a preset's graph by hand. The arguments, the results and the rules (who sees a preset, new ids on every copy, the blank llao llao campaign, reopening the latest campaign) are in *Start from a preset* in `flow-reference.md`.
+
+---
+
 ## Common Workflows
 
 ### Generate an image, then animate it as video
@@ -810,7 +1365,7 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 ## Tips
 
 - **Prompt quality matters.** Be specific about composition, lighting, style, and subject. The `optimize_prompt` setting can help improve vague prompts.
-- **Check your balance** with `get_credit_balance` before batch operations.
+- **Check your balance** with `get_credit_balance` before batch operations, and tell the user the credits first with `estimate_generation`, `estimate_video` or `flow_estimate_run`.
 - **Use 4.5 or 5.0 for images** (up to 4K, up to 10 sequential images); reach for `5.0-Pro` for a single highest-fidelity hero shot (1K/2K only, `batch_size` fixed at 1), or `5.0-Lite` for faster generation or canvas-only `guidanceScale` / `jpeg`–`png` output tuning via the Flows `generatorNode` (not `generate_image` parameters).
 - **Picking a video model**: default to `1.5 Pro` for audio + frame work; reach for `2.0 Pro` (or the cheaper `2.0 Pro-Fast`) when the user wants premium quality, 4K (2.0 Pro only), OR multiple style/character reference images (up to 9). Use `2.0 Mini` (up to 9 image refs, no audio) when cost matters more than premium quality. Default `audio_sync=true` unless the user asks for a silent clip — "make it say", "sings", and similar prompts imply audio is required.
 - **Frame vs reference**: if the user wants the video to literally start (or end) on a specific image, use `first_frame_url` / `last_frame_url`. If they want the model to take stylistic/character cues from images without locking them as frames, use `reference_image_urls` (2.0 Pro, 2.0 Pro-Fast, 2.0 Mini only). Never combine both in the same call.
@@ -820,6 +1375,18 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 
 ---
 
+> `estimate_video`, `estimate_generation`, `dismiss_enhance_item` and the 402 `insufficient_credits` answer (with `credits` and `available_credits`) synced against backend 74e05f5 (`app/mcp/server.py`, `app/api/v1/estimate.py`, `app/api/v1/enhance.py`, `app/services/credit_gate.py`; they land with projectreverie-backend#194) on 2026-12-24.
+>
+> Flow presets (`flow_list_presets`, `flow_create_workspace_from_preset`; the pointer in *Flows* above, the reference itself is in `flow-reference.md`) synced against backend 32e9cd6 (`app/mcp/flow/server.py`; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
+> Enhance (the 6 `*_enhance_*` tools, their arguments, results, errors and money rules) synced against backend 32e9cd6 (`app/mcp/server.py`, "Enhance" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
+> Avatar Generator (the 11 `*_avatar_*` tools, their arguments, results, errors and money rules) synced against backend d435aa0 (`app/mcp/server.py`, "Avatar Generator" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
+>
+> Seedream 5.5 at 3K / 4K (sizes, pixel caps, the $0.079 tier, the 2K limit and 29-layer count of a layer split) and `edit_image`'s `size` / `aspect_ratio` synced against backend 95db239 (`app/mcp/server.py`, `app/utils/model_registry.py`, `app/services/seededit_service.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; the feature landed in projectreverie-backend#184) on 2026-12-20.
+>
+> Seedance 2.6, and the Seedance 2.5 / 2.5 Flash rows next to it (4K on 2.5 included), synced against backend 95db239 (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`, `app/services/seedance_4k_gate.py`; projectreverie-backend#192) on 2026-12-20.
+>
 > Newer models (Seedream 5.5, Seedance 2.5 Flash) synced against backend 21beeaa (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`) on 2026-12-09.
 >
 > Audio Generation synced against backend 70410ba / ba0eda1 (projectreverie-backend#177) on 2026-12-09.

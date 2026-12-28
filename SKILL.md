@@ -25,6 +25,8 @@ For concrete generation requests, read `mcp-reference.md` first (parameter table
 - `generate_video`
 - `generate_text`
 - `generate_audio` / `separate_audio_tracks` (Seed Audio 1.5: speech, music, sound, and track separation; poll with `check_generation_status`)
+- Avatar Generator: `get_avatar_options` → `estimate_avatar_job` → `create_avatar_job`, then `get_avatar_job` / `list_avatar_clips` / `get_avatar_job_zip` (a talking avatar speaking a script: subtitles in, one clip per segment, the same avatar throughout; see *Avatar Generator* in `mcp-reference.md`, and always show the user the estimate's credits before creating)
+- Enhance: `add_enhance_images` → `start_enhance_items`, then `get_enhance_item` / `get_enhance_zip` (upscale a photo to 2K and sharpen it with no change to the picture and no prompt; see *Enhance* in `mcp-reference.md`. Adding is free and returns the credits: show them to the user before starting)
 - Media: `import_image_url` (web images) or `create_media_upload` / `finalize_media_upload` (local files)
 - project helpers such as `create_project` / `list_projects` when needed
 - project & visual management: `rename_project` / `delete_project`, `rename_visual` / `move_visual` / `delete_visual`, and Trash via `list_trash` / `restore_visual` / `permanently_delete_visual` (see *Project & Visual Management* in `mcp-reference.md`; confirm with the user before deleting)
@@ -32,6 +34,10 @@ For concrete generation requests, read `mcp-reference.md` first (parameter table
 **Web / product-page images:** call `import_image_url` (or pass the URL and let MCP auto-clone) — do not expect Visualfeed to display a hotlinked third-party CDN URL.
 
 **Iteration on an existing image visual** (e.g. *"try the same shot at sunset"*, *"regenerate, more dramatic"*) → prefer **`create_variant`**, not a fresh `generate_image`. See the `create_variant` section in `mcp-reference.md`.
+
+**A talking avatar reading a script** (subtitles / SRT in, one clip per segment, one avatar) → the **Avatar Generator** tools, not `generate_video` clip by clip and not a flow. See *Avatar Generator* in `mcp-reference.md`.
+
+**The same photo, only bigger or sharper** ("upscale this", "make it sharper", "higher resolution") → the **Enhance** tools, not `edit_image` with a prompt of your own, which can change the picture. See *Enhance* in `mcp-reference.md`.
 
 **Structured work** (chains, model/prompt comparisons, multi-clip video, a reusable pipeline) → read *Flows — when to use the canvas* below **before** reaching for a direct tool.
 
@@ -49,6 +55,7 @@ Deep prompt-crafting guides live under `prompts-guide/`. **Do not load these by 
 | Using Seedream 4.x / 5.x image models | `prompts-guide/seedream-4.0-4.5-prompt-guide.md`, then `prompts-guide/seedream-4.0-5.0-tutorial.md` for worked examples |
 | Using Seedream 5.0 Pro specifically | `prompts-guide/seedream-5.0-pro-tutorial.md`, plus `prompts-guide/seedream-5.0-pro-interactive-editing-guide.md` for coordinate/marker edits |
 | Asking about Seedream 3.0 prompting | `prompts-guide/seedream-3.0-prompt-guide.md` |
+| Generating video with Seedance 2.5 / 2.5 Flash / 2.6 (incl. video edit / extend) | `prompts-guide/seedance-2.5-prompt-guide.md` for prompt writing (written for 2.5 and 2.5 Flash; the tutorial points to it for 2.6 too), plus `prompts-guide/seedance-2.5-2.6-tutorial.md` for capabilities, task types and worked API examples on all three |
 | Generating video with Seedance 2.0 | `prompts-guide/seedance-2.0-prompt-guide.md`, plus `prompts-guide/seedance-2.0-tutorial.md` |
 | Generating video with Seedance 1.5 Pro | `prompts-guide/seedance-1.5-pro.md` |
 | Generating video with Seedance 1.0 Pro / Pro-Fast | `prompts-guide/seedance-1.0-pro.md` |
@@ -74,6 +81,10 @@ the task has structure:
 | Reusable recipe | the user will re-run with tweaks, or wants to keep the pipeline |
 | Visible canvas | the user mentions Flows / canvas / workspace or wants to hand-edit |
 | Multi-clip video | storyboards, sequences, anything with more than one clip |
+
+**A ready-made flow** (the user asks for a starter, a template, or the llao llao
+campaign) → `flow_list_presets`, then `flow_create_workspace_from_preset`. Don't
+rebuild a preset's graph by hand. See *Start from a preset* in `flow-reference.md`.
 
 Escalate, don't preplan: start direct for ambiguous single-asset requests; move
 to a flow the moment iteration turns structural (comparing, chaining, repeated

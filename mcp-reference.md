@@ -361,9 +361,9 @@ estimate_video(draft_task_id="{draft task_id}", resolution="4K")   # before fina
 
 ---
 
-## Newer models: Seedream `"5.5"`, Seedance `"2.6"` and Seedance `"2.5 Flash"`
+## Newer models: Seedream `"5.5"`, Seedance `"2.6"`, `"2.6 Flash"` and `"2.5 Flash"`
 
-These models take the same tools and parameters as the models above. This section lists only what is different about them. Some notes elsewhere in this file say a feature is "`5.0-Pro` / `5.0-Flash` only" or "`"2.5"` only", or that 4K video is "`2.0 Pro` only". Those notes were written before these models. The tables below say which of those features each newer model has, and they are the ones to follow: `task_type`, audio-only references and `"mov"` output work on `"2.6"`, `"2.5"` and `"2.5 Flash"`; 4K works on `"2.6"` and `"2.5"` as well as `2.0 Pro`; Draft is the one feature that is still `"2.5"` only. `list_models` is the live source for every flag and price.
+These models take the same tools and parameters as the models above. This section lists only what is different about them. Some notes elsewhere in this file say a feature is "`5.0-Pro` / `5.0-Flash` only" or "`"2.5"` only", or that 4K video is "`2.0 Pro` only". Those notes were written before these models. The tables below say which of those features each newer model has, and they are the ones to follow: `task_type`, audio-only references and `"mov"` output work on `"2.6"`, `"2.6 Flash"`, `"2.5"` and `"2.5 Flash"`; 4K works on `"2.6"` and `"2.5"` as well as `2.0 Pro`; Draft is the one feature that is still `"2.5"` only. `list_models` is the live source for every flag and price.
 
 ### Seedream `"5.5"` — `generate_image`, `edit_image`
 
@@ -412,54 +412,56 @@ generate_image(prompt="Wide product hero shot on a marble counter, soft window l
 edit_image(prompt="Change the background to a beach at sunset", image_url="{url}", model="5.5", size="4K", aspect_ratio="16:9")
 ```
 
-### Seedance `"2.6"` and `"2.5 Flash"` — `generate_video`
+### Seedance `"2.6"`, `"2.6 Flash"` and `"2.5 Flash"` — `generate_video`
 
-`"2.6"` is the newest Seedance. It follows the 2.5-series rules (clips up to 30 s, `task_type`, audio-only references, `"mov"` output) and differs from `"2.5"` in two ways: it has **no 480p** and **no Draft**. `"2.5 Flash"` is the cheaper member of the 2.5 series. The table has `"2.5"` in the middle for comparison. Rows marked **differs** are where a model departs from `"2.5"`.
+`"2.6"` is the newest Seedance. It follows the 2.5-series rules (clips up to 30 s, `task_type`, audio-only references, `"mov"` output) and differs from `"2.5"` in two ways: it has **no 480p** and **no Draft**. `"2.6 Flash"` is the cheaper 2.6: it has 480p, but no 4K, no Draft and lower reference caps. `"2.5 Flash"` is the cheaper member of the 2.5 series. The table has `"2.5"` for comparison. Rows marked **differs** are where a model departs from `"2.5"`.
 
-| | `"2.6"` | `"2.5"` | `"2.5 Flash"` |
-|---|---|---|---|
-| Model id | `dreamina-seedance-2-6-261215` | `dreamina-seedance-2-5-260628` | `dreamina-seedance-2-5-flash-261115` |
-| `resolution` | **differs:** 720p / 1080p / 4K. **No 480p**: `resolution="480p"` is refused | 480p / 720p / 1080p / 4K | **differs:** 480p / 720p only |
-| `resolution` left out | **differs:** 720p | 480p | 480p |
-| 4K | Yes. One 4K job at a time per model: while one renders, a second is refused with a "try again" error (429). Wait a few minutes, or offer 1080p | same | **differs:** no 4K |
-| 1080p and 4K encoding | 10-bit H.265/HEVC (720p is 8-bit). Some playback environments can't play it; VLC, mpv and QuickTime Player can. Say so when the user picks 1080p or 4K | same (480p and 720p are 8-bit) | n/a |
-| References (`reference_image_urls` / `reference_video_urls` / `reference_audio_urls`) | 30 images + 10 videos + 10 audio | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio |
-| `draft` + `finalize_draft_video` | **differs:** no. `draft=true` is refused. For a Draft preview, use `"2.5"` | Yes (480p preview → 1080p final by default, or 4K) | **differs:** no. `draft=true` is refused; check the preview at 480p instead |
-| List price (USD per 1M tokens; with a video input in brackets) | **differs:** 720p 11.70 (7.00); 1080p 12.80 (7.70); 4K 5.20 (3.20) | 480p / 720p 10.70 (6.40); 1080p 11.70 (7.00); 4K 4.70 (2.90) | **differs:** 480p / 720p 7.0 (4.3) |
-| `duration` | 4–30 s; `-1` = Smart duration | same | same |
-| `aspect_ratio="adaptive"` (Smart ratio) | Yes | same | same |
-| `first_frame_url` / `last_frame_url` | Yes / Yes | same | same |
-| `generate_audio` | Yes. Pass `true` by default, as with every audio-capable model | same | same |
-| Audio-only references | Yes | same | same |
-| `task_type` | All five intents, with the locks in the `task_type` table | same | same |
-| `output_format` | `"mp4"` / `"mov"` | same | same |
-| `seed`, `watermark`, `return_last_frame` | Yes | same | same |
-| `frames`, `camera_fixed`, `service_tier="flex"` | Rejected | same | same |
+| | `"2.6"` | `"2.6 Flash"` | `"2.5"` | `"2.5 Flash"` |
+|---|---|---|---|---|
+| Model id | `dreamina-seedance-2-6-261215` | `dreamina-seedance-2-6-flash-261215` | `dreamina-seedance-2-5-260628` | `dreamina-seedance-2-5-flash-261115` |
+| `resolution` | **differs:** 720p / 1080p / 4K. **No 480p**: `resolution="480p"` is refused | **differs:** 480p / 720p / 1080p. **No 4K**: `resolution="4K"` is refused | 480p / 720p / 1080p / 4K | **differs:** 480p / 720p only |
+| `resolution` left out | **differs:** 720p | 480p. Pass `"720p"` yourself: that is where the Studio picker starts | 480p | 480p |
+| 4K | Yes. One 4K job at a time per model: while one renders, a second is refused with a "try again" error (429). Wait a few minutes, or offer 1080p | **differs:** no 4K | same | **differs:** no 4K |
+| 1080p and 4K encoding | 10-bit H.265/HEVC (720p is 8-bit). Some playback environments can't play it; VLC, mpv and QuickTime Player can. Say so when the user picks 1080p or 4K | same at 1080p (480p and 720p are 8-bit) | same (480p and 720p are 8-bit) | n/a |
+| References (`reference_image_urls` / `reference_video_urls` / `reference_audio_urls`) | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio | 30 images + 10 videos + 10 audio | **differs:** 10 images + 5 videos + 5 audio |
+| `draft` + `finalize_draft_video` | **differs:** no. `draft=true` is refused. For a Draft preview, use `"2.5"` | **differs:** no. `draft=true` is refused; check the preview at 480p instead | Yes (480p preview → 1080p final by default, or 4K) | **differs:** no. `draft=true` is refused; check the preview at 480p instead |
+| List price (USD per 1M tokens; with a video input in brackets) | **differs:** 720p 11.70 (7.00); 1080p 12.80 (7.70); 4K 5.20 (3.20) | **differs:** 480p 5.20 (3.20); 720p 4.70 (2.80); 1080p 4.20 (2.50). The only one with its own 480p rate | 480p / 720p 10.70 (6.40); 1080p 11.70 (7.00); 4K 4.70 (2.90) | **differs:** 480p / 720p 7.0 (4.3) |
+| `duration` | 4–30 s; `-1` = Smart duration | same | same | same |
+| `aspect_ratio="adaptive"` (Smart ratio) | Yes | same | same | same |
+| `first_frame_url` / `last_frame_url` | Yes / Yes | same | same | same |
+| `generate_audio` | Yes. Pass `true` by default, as with every audio-capable model | same | same | same |
+| Audio-only references | Yes | same | same | same |
+| `task_type` | All five intents, with the locks in the `task_type` table | same | same | same |
+| `output_format` | `"mp4"` / `"mov"` | same | same | same |
+| `seed`, `watermark`, `return_last_frame` | Yes | same | same | same |
+| `frames`, `camera_fixed`, `service_tier="flex"` | Rejected | same | same | same |
 
-Any note in this file that says `task_type`, audio-only references or `"mov"` output is "`"2.5"` only" covers `"2.6"` and `"2.5 Flash"` too. Video and audio reference URLs follow the same hosting rule on all three models: account-hosted or `asset://`. A digital character (`asset://asset-…` in `reference_image_urls`) works on all three.
+Any note in this file that says `task_type`, audio-only references or `"mov"` output is "`"2.5"` only" covers `"2.6"`, `"2.6 Flash"` and `"2.5 Flash"` too. Video and audio reference URLs follow the same hosting rule on all four models: account-hosted or `asset://`. A digital character (`asset://asset-…` in `reference_image_urls`) works on all four.
 
 **Which one to pick**
 
 | The user wants… | Pick |
 |---|---|
-| The newest model, at 720p or higher | `"2.6"` |
-| 480p, a Draft preview before the full render, or about 9% lower cost at the same resolution | `"2.5"` |
-| The cheapest 2.5-series clip, at 720p or below, with 10 / 5 / 5 references or fewer | `"2.5 Flash"` |
+| The full 2.6 model: 4K, or more than 10 / 5 / 5 references | `"2.6"` |
+| The lowest cost of these four at 480p, 720p or 1080p, with 10 / 5 / 5 references or fewer | `"2.6 Flash"` |
+| A Draft preview before the full render, or 480p with more than 10 / 5 / 5 references | `"2.5"` |
+| 2.5 Flash by name. `"2.6 Flash"` costs less at both of its resolutions and takes the same references | `"2.5 Flash"` |
 
 - **Suggest 720p unless the user asks for more.** On `"2.6"` it is also what you get when `resolution` is left out.
-- **Ask before choosing 1080p or 4K. They cost more.** Cost follows pixels × seconds, so at the same length a 1080p clip costs about 2.5× the 720p one and a 4K clip about 4×. The 4K rate per token is lower, but a 4K clip has 9× the pixels of a 720p one. At list price a 5 s `"2.6"` clip with no video input is about $1.27 at 720p, $3.14 at 1080p and $5.10 at 4K. Tell the user the difference and let them choose.
+- **Ask before choosing 1080p or 4K. They cost more.** Cost follows pixels × seconds, so at the same length a 1080p clip costs about 2.5× the 720p one and a 4K clip about 4×. The 4K rate per token is lower, but a 4K clip has 9× the pixels of a 720p one. At list price a 5 s `"2.6"` clip with no video input is about $1.27 at 720p, $3.14 at 1080p and $5.10 at 4K. The same clip on `"2.6 Flash"` is about $0.25 at 480p, $0.51 at 720p and $1.03 at 1080p. Tell the user the difference and let them choose.
 - **Length costs too.** A 30 s clip costs about six times a 5 s one. Confirm long clips the same way.
 - The user pays in credits. The prices above are list prices in USD; `list_models` has the live rates and `usdPerCredit` to convert them.
-- `"2.0 Mini"` is still the tool's default model. Reach for `"2.6"`, `"2.5"` or `"2.5 Flash"` when the user names one of them, or needs what only they have: clips longer than 15 s, video edit / extend, or audio-only references.
+- `"2.0 Mini"` is still the tool's default model. Reach for `"2.6"`, `"2.6 Flash"`, `"2.5"` or `"2.5 Flash"` when the user names one of them, or needs what only they have: clips longer than 15 s, video edit / extend, or audio-only references.
 
 ```
 generate_video(prompt="...", model="2.6", resolution="720p", duration=8, generate_audio=True)
 generate_video(prompt="Extend the video: the drone keeps rising over the city at dusk", model="2.6", task_type="extend", reference_video_urls=["{account-hosted mp4}"], generate_audio=True)
+generate_video(prompt="...", model="2.6 Flash", resolution="720p", duration=8, generate_audio=True)
 generate_video(prompt="...", model="2.5", draft=True)   # 480p preview; promote it with finalize_draft_video
 generate_video(prompt="...", model="2.5 Flash", resolution="720p", duration=12, generate_audio=True)
 ```
 
-For prompt writing on these three models, see `prompts-guide/seedance-2.5-prompt-guide.md` and `prompts-guide/seedance-2.5-2.6-tutorial.md` (load them only when the user asks for prompt help).
+For prompt writing on these four models, see `prompts-guide/seedance-2.5-prompt-guide.md` and `prompts-guide/seedance-2.5-2.6-tutorial.md` (load them only when the user asks for prompt help).
 
 ---
 
@@ -977,10 +979,10 @@ Text-to-audio when no reference is given. Reference-to-audio otherwise: clone a 
 |-----------|------|---------|-------|----------|
 | `prompt` | string | — | What to say or make. For speech, write out the exact lines to be spoken. At most 10,000 characters; longer is refused, not truncated. | **Yes** |
 | `model` | string | `"Seed Audio 1.5"` | Audio model name; see `list_models` → `audioModels`. | No |
-| `reference_audio_urls` | string[] | — | Account-hosted wav/mp3 clips (a voice to clone, a style to match). Each clip 2–30 s and at most 15 MB; at most 180 s in total. | No |
+| `reference_audio_urls` | string[] | — | Account-hosted wav/mp3 clips of a clear human voice. **Only the speaker's voice is cloned**: music, ambience and effects in a clip are not reused, so describe those in `prompt`. Each clip 2–30 s and at most 15 MB; at most 180 s in total. | No |
 | `voices` | string[] | — | Preset voices, each `speaker://<SPEAKER_ID>` (see *Preset voices* below). `reference_audio_urls` and `voices` together count toward **at most 6** audio references. | No |
 | `reference_video_url` | string | — | One account-hosted mp4/mov to dub or score, 4–360 s, at most 200 MB. Billed at the video rate. | No |
-| `reference_image_url` | string | — | One account-hosted image to voice. **Can't be combined** with audio or video references. | No |
+| `reference_image_url` | string | — | One account-hosted image that shows a character. It only picks a matching voice; it can't drive music or a soundtrack. **Can't be combined** with audio or video references. | No |
 | `output_format` | string | `"mp3"` | `"mp3"` or `"wav"`. | No |
 | `speech_rate` | int | `0` | Speaking speed, −50 to 100. | No |
 | `loudness_rate` | int | `0` | Loudness, −50 to 100. | No |
@@ -1398,6 +1400,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 > Avatar Generator (the 11 `*_avatar_*` tools, their arguments, results, errors and money rules) synced against backend d435aa0 (`app/mcp/server.py`, "Avatar Generator" section and the server's routing instructions; the tools land with projectreverie-backend#193) on 2026-12-20.
 >
 > Seedream 5.5 at 3K / 4K (sizes, pixel caps, the $0.079 tier, the 2K limit and 29-layer count of a layer split) and `edit_image`'s `size` / `aspect_ratio` synced against backend 95db239 (`app/mcp/server.py`, `app/utils/model_registry.py`, `app/services/seededit_service.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; the feature landed in projectreverie-backend#184) on 2026-12-20.
+>
+> Seedance 2.6 Flash, and what `generate_audio` takes from reference audio and images, synced against backend 5f4109c (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; projectreverie-backend#197 and #195) on 2026-12-29.
 >
 > Seedance 2.6, and the Seedance 2.5 / 2.5 Flash rows next to it (4K on 2.5 included), synced against backend 95db239 (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`, `app/services/seedance_4k_gate.py`; projectreverie-backend#192) on 2026-12-20.
 >

@@ -1,16 +1,10 @@
-Dreamina\-Seedance\-2.6 and the Dreamina\-Seedance\-2.5 series support text\-to\-video, first\-frame and first\-last\-frame video generation, and video generation, editing, and extension with omni reference assets. They can generate videos up to 30 seconds long in a single request.
+Dreamina\-Seedance\-2.6 series and the Dreamina\-Seedance\-2.5 series support text\-to\-video, first\-frame and first\-last\-frame video generation, and video generation, editing, and extension with omni reference assets. They can generate videos up to 30 seconds long in a single request.
 
 This tutorial introduces the key capabilities and usage of these models to help you call the [Create video generation task API](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/create-video-generation-task-api).
 
-> **New models**
-
-> **Dreamina\-Seedance\-2.6** is now publicly available and supports [online trials](https://ai.byteplus.com/ark/region:ap-southeast-1/experience/gen_video?model=dreamina-seedance-2-6-261215) and [API calls](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/create-video-generation-task-api).
-
-> Information about **Dreamina\-Seedance\-2.6\-flash** is available on the [model details page](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-6-flash). Online trials and API calls will be available soon. Stay tuned.
-
 > **tip**
 
-> To enable Dreamina\-Seedance\-2.6 or Dreamina\-Seedance\-2.5 series models, meet one of the following conditions:
+> To enable Dreamina\-Seedance\-2.6 series or Dreamina\-Seedance\-2.5 series models, meet one of the following conditions:
 
 * > **Recommended:** BytePlus account balance \> USD 30 ([Top up](https://console.byteplus.com/finance/overview)).
 
@@ -30,7 +24,7 @@ This tutorial introduces the key capabilities and usage of these models to help 
 
 ### Task types and constraints
 
-Seedance\-2.6 and Seedance\-2.5 series models determine the task type based on the input assets and prompt intent. Task types include text\-to\-video, first\-frame/first\-last\-frame video generation, and **omni reference\-to\-video tasks**. Omni reference\-to\-video tasks are further divided into three subtasks based on prompt intent: reference\-to\-video, video editing, and video extension.
+Seedance\-2.6 series and Seedance\-2.5 series models determine the task type based on the input assets and prompt intent. Task types include text\-to\-video, first\-frame/first\-last\-frame video generation, and **omni reference\-to\-video tasks**. Omni reference\-to\-video tasks are further divided into three subtasks based on prompt intent: reference\-to\-video, video editing, and video extension.
 
 |Task type ||Trigger condition |Special constraints |
 |---|---|---|---|
@@ -102,7 +96,7 @@ For a clear video extension task, use the following **configuration method**:
 
 ### Error handling
 
-Seedance\-2.6 and Seedance\-2.5 series models validate parameters when a task is submitted and again after the task starts.
+Seedance\-2.6 series and Seedance\-2.5 series models validate parameters when a task is submitted and again after the task starts.
 
 #### Synchronous validation (when submitting a task)
 
@@ -144,7 +138,7 @@ Before you begin, make sure you have completed the following preparations:
 
 3. [Activate the model](https://ai.byteplus.com/ark/region:ap-southeast-1/openManagement?LLM=%7B%7D&advancedActiveKey=model&projectName=default&tab=ComputerVision): Select and activate the model you want to call.
 
-4. **Download and extract the files**: Click [here](https://arkdocs-en.tos-ap-southeast-1.volces.com/files/video-generation/modelark_seedance2.5_quickstart_package_arkruntime-20260909.zip) to download the attachment. Extract it to your local directory, such as the Desktop or Downloads folder.
+4. **Download and extract the files**: Click [here](https://asset.ark-doc-resources.com/files/video-generation/modelark_seedance2.5_quickstart_package_arkruntime-20260909.zip) to download the attachment. Extract it to your local directory, such as the Desktop or Downloads folder.
 
 **2. Procedure**
 
@@ -219,33 +213,36 @@ The following table summarizes the 5 capability upgrades in Seedance\-2.6 and th
 |Capability upgrade |Highlights |Learn more |
 |---|---|---|
 |**Generate coherent 30\-second videos** |The maximum generated video duration is extended from 15 seconds to **30 seconds**. |[View details](https://docs.byteplus.com/en/docs/178/130182#2.5_30s_video) |
-|**More reference assets** |Seedance\-2.6 and Seedance\-2.5 support up to **30** reference images, **10** reference audio clips, and **10** reference videos.<br><br>Seedance\-2.5\-flash supports up to **10** reference images, **5** reference audio clips, and **5** reference videos.<br><br>The total duration of reference audio clips and the total duration of reference videos must each not exceed **30 seconds** per request. |[View details](https://docs.byteplus.com/en/docs/178/130182#2.5_50_reference) |
+|**More reference assets** |Seedance\-2.6 and Seedance\-2.5 support up to **30** reference images, **10** reference audio clips, and **10** reference videos.<br><br>Seedance\-2.6\-flash and Seedance\-2.5\-flash support up to **10** reference images, **5** reference audio clips, and **5** reference videos.<br><br>The total duration of reference audio clips and the total duration of reference videos must each not exceed **30 seconds** per request. |[View details](https://docs.byteplus.com/en/docs/178/130182#2.5_50_reference) |
 |**Smarter aspect ratio and duration control** |For video editing, the output video automatically retains the aspect ratio and duration of the input video; for video extension and first\-frame/first\-last\-frame video generation, the output video automatically retains the aspect ratio of the input video or image. |[View details](https://docs.byteplus.com/en/docs/178/130182#2.5_smart_ratio_duration) |
 |**New mov output format** |The new mov output format uses H.264 video encoding, yuv444p chroma sampling, and PCM audio encoding to improve color fidelity and audiovisual consistency for video editing and extension. |[View details](https://docs.byteplus.com/en/docs/178/130182#2.5_output_format) |
 |**Native multilingual support** |Supports **11 languages**: Chinese, English, Spanish, Indonesian, Malay, Thai, Arabic, Portuguese, Vietnamese, Japanese, and Korean. |[View details](https://docs.byteplus.com/en/docs/178/130182#2.5_multi_language) |
 
 ## Capabilities overview
 
-|Model / capability |[Seedance-2.6](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-6) |[Seedance-2.5](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-5) |[Seedance-2.5-flash](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-5-flash) |
-|---|---|---|---|
-|**Model ID** |`dreamina-seedance-2-6-261215` |`dreamina-seedance-2-5-260628` |`dreamina-seedance-2-5-flash-261115` |
-|[Text-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#4e74bcee) |◉ |◉ |◉ |
-|[First-frame-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#979b2d28) |◉ |◉ |◉ |
-|[First-last-frame-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#0d55ca07) |◉ |◉ |◉ |
-|[Omni reference](https://docs.byteplus.com/en/docs/178/130182#2.5_50_reference)<br><br> **↳ Image reference** |◉ |◉ |◉ |
-|[Omni reference](https://docs.byteplus.com/en/docs/178/130182#2.5_50_reference)<br><br> **↳ Video reference** |◉ |◉ |◉ |
-|[Omni reference](https://docs.byteplus.com/en/docs/178/130182#2.5_50_reference)<br><br> **↳ Audio reference** |◉ |◉ |◉ |
-|[Omni reference](https://docs.byteplus.com/en/docs/178/130182#2.5_50_reference)<br><br> **↳ Combined reference** |◉ |◉ |◉ |
-|[Edit video](https://docs.byteplus.com/en/docs/178/130182#2.5_edit) |◉ |◉ |◉ |
-|[Extend video](https://docs.byteplus.com/en/docs/178/130182#2.5_extend) |◉ |◉ |◉ |
-|[Native multilingual video](https://docs.byteplus.com/en/docs/178/130182#2.5_multi_language) |◉ |◉ |◉ |
-|**Maximum number of reference assets** |50<br><br>30 images<br><br>10 videos<br><br>10 audios |50<br><br>30 images<br><br>10 videos<br><br>10 audios |20<br><br>10 images<br><br>5 videos<br><br>5 audios |
-|[Draft mode](https://docs.byteplus.com/en/docs/178/130182#2.5_draft_mode) |◯ |◉ |◯ |
-|[Return last frame](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#141cf7fa) |◉ |◉ |◉ |
-|[Output video specifications](https://docs.byteplus.com/en/docs/178/130182#2.5_video_output_specs)<br><br> **↳ ** [Resolution](https://docs.byteplus.com/en/docs/178/130182#2.5_resolution) |720p (8\-bit color depth)<br><br>1080p (10\-bit color depth)<br><br>4K (10\-bit color depth) |480p (8\-bit color depth)<br><br>720p (8\-bit color depth)<br><br>1080p (10\-bit color depth)<br><br>4k (10\-bit color depth) |480p (8\-bit color depth)<br><br>720p (8\-bit color depth) |
-|[Output video specifications](https://docs.byteplus.com/en/docs/178/130182#2.5_video_output_specs)<br><br> **↳ ** [Aspect ratio](https://docs.byteplus.com/en/docs/178/130182#2.5_ratio) |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |
-|[Output video specifications](https://docs.byteplus.com/en/docs/178/130182#2.5_video_output_specs)<br><br> **↳ ** [Duration](https://docs.byteplus.com/en/docs/178/130182#2.5_duration) |4–30 seconds;<br><br>\-1 |4–30 seconds;<br><br>\-1 |4–30 seconds;<br><br>\-1 |
-|[Output video specifications](https://docs.byteplus.com/en/docs/178/130182#2.5_video_output_specs)<br><br> **↳ ** [Video format](https://docs.byteplus.com/en/docs/178/130182#2.5_output_format) |mp4<br><br>mov |mp4<br><br>mov |mp4<br><br>mov |
+|Model / capability |[Seedance-2.6](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-6) |[Seedance-2.6-flash](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-6-flash) |[Seedance-2.5](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-5) |[Seedance-2.5-flash](https://ai.byteplus.com/ark/region:ap-southeast-1/model/detail?Id=dreamina-seedance-2-5-flash) |
+|---|---|---|---|---|
+|**Model ID** |`dreamina-seedance-2-6-261215` |`dreamina-seedance-2-6-flash-261215` |`dreamina-seedance-2-5-260628` |`dreamina-seedance-2-5-flash-261115` |
+|[Text-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#text-to-video) |◉ |◉ |◉ |◉ |
+|[First-frame-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#image-to-video-first-frame-audio) |◉ |◉ |◉ |◉ |
+|[First-last-frame-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#image-to-video-first-last-frame-audio) |◉ |◉ |◉ |◉ |
+|[Omni reference](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_50_reference)<br><br> **↳ Image reference** |◉ |◉ |◉ |◉ |
+|[Omni reference](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_50_reference)<br><br> **↳ Video reference** |◉ |◉ |◉ |◉ |
+|[Omni reference](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_50_reference)<br><br> **↳ Audio reference** |◉ |◉ |◉ |◉ |
+|[Omni reference](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_50_reference)<br><br> **↳ Combined reference** |◉ |◉ |◉ |◉ |
+|[Edit video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_edit) |◉ |◉ |◉ |◉ |
+|[Extend video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_extend) |◉ |◉ |◉ |◉ |
+|[Generate videos with audio](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#image-to-video-first-frame-audio) |◉ |◉ |◉ |◉ |
+|[Native multilingual video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_multi_language) |◉ |◉ |◉ |◉ |
+|**Maximum number of reference assets** |50<br><br>30 images<br><br>10 videos<br><br>10 audios |20<br><br>10 images<br><br>5 videos<br><br>5 audios |50<br><br>30 images<br><br>10 videos<br><br>10 audios |20<br><br>10 images<br><br>5 videos<br><br>5 audios |
+|[Draft mode](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_draft_mode) |◯ |◯ |◉ |◯ |
+|[Return last frame](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#generate-multiple-consecutive-videos) |◉ |◉ |◉ |◉ |
+|[Output video specifications](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_video_output_specs)<br><br> **↳ ** [Resolution](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_resolution) |720p (8\-bit color depth)<br><br>1080p (10\-bit color depth)<br><br>4K (10\-bit color depth) |480p (8\-bit color depth)<br><br>720p (8\-bit color depth)<br><br>1080p (10\-bit color depth) |480p (8\-bit color depth)<br><br>720p (8\-bit color depth)<br><br>1080p (10\-bit color depth)<br><br>4k (10\-bit color depth) |480p (8\-bit color depth)<br><br>720p (8\-bit color depth) |
+|[Output video specifications](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_video_output_specs)<br><br> **↳ ** [Aspect ratio](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_ratio) |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |21:9<br><br>16:9<br><br>4:3<br><br>1:1<br><br>3:4<br><br>9:16<br><br>adaptive |
+|[Output video specifications](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_video_output_specs)<br><br> **↳ ** [Duration](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_duration) |4–30 seconds;<br><br>\-1 |4–30 seconds;<br><br>\-1 |4–30 seconds;<br><br>\-1 |4–30 seconds;<br><br>\-1 |
+|[Output video specifications](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_video_output_specs)<br><br> **↳ ** [Video format](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_output_format) |mp4<br><br>mov |mp4<br><br>mov |mp4<br><br>mov |mp4<br><br>mov |
+|[Output video specifications](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-2-5-and-2-6#2.5_video_output_specs)<br><br> **↳ Frame rate** |24 fps |24 fps |24 fps |24 fps |
+|**Offline inference** |◯ |◯ |◯ |◯ |
 
 ◯ Not supported / Not applicable　◐ Partially supported　◉ Supported
 
@@ -253,11 +250,11 @@ The following table summarizes the 5 capability upgrades in Seedance\-2.6 and th
 
 ### Generate a coherent 30\-second video
 
-The upper limit for Seedance\-2.6 and Seedance\-2.5 series video generation duration has been extended from 15 seconds in the Seedance\-2.0 series to 30 seconds, supporting one\-time generation of coherent videos up to 30 seconds long and presenting a complete story without multi\-segment stitching.
+The upper limit for Seedance\-2.6 series and Seedance\-2.5 series video generation duration has been extended from 15 seconds in the Seedance\-2.0 series to 30 seconds, supporting one\-time generation of coherent videos up to 30 seconds long and presenting a complete story without multi\-segment stitching.
 
 |Input: text + 8 images |Output |
 |---|---|
-|![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference1.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference2.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference3.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference4.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference5.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference6.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference7.png)![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference8.png)<br><br>> Prompt: One continuous shot follows a person in a black coat moving from left to right through six connected rooms with different color palettes and atmospheres... (See the full prompt in the code example below.) |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_30s_output1.mp4)<br> |
+|![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-1.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-2.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-3.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-4.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-5.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-6.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-7.png)![图片](https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-8.png)<br><br>> Prompt: One continuous shot follows a person in a black coat moving from left to right through six connected rooms with different color palettes and atmospheres... (See the full prompt in the code example below.) |[video](https://asset.ark-doc-resources.com/videos/video-generation/long-duration-output-1.mp4)<br> |
 
 **cURL**
 
@@ -266,7 +263,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ARK_API_KEY" \
   -d '{
-    "model": "dreamina-seedance-2-5-260628",
+    "model": "dreamina-seedance-2-6-261215",
     "content": [
         {
             "type": "text",
@@ -283,49 +280,49 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference2.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-2.png"
             }
         },
         {
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference3.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-3.png"
             }
         },
         {
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference4.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-4.png"
             }
         },
         {
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference5.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-5.png"
             }
         },
         {
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference6.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-6.png"
             }
         },
         {
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference7.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-7.png"
             }
         },
         {
             "type": "image_url",
             "role": "reference_image",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference8.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-8.png"
             }
         }
     ],
@@ -355,13 +352,13 @@ if __name__ == "__main__":
     prompt = "One continuous shot. The camera steadily follows a person in a black coat (refer to Image 1) moving from left to right through six connected rooms, each with a different color palette and atmosphere. Every room has the same structure: white walls, light herringbone wood flooring, French double floor-to-ceiling windows, and white sheer curtains, based on Image 2, but the view outside and the interior atmosphere are completely different. The protagonist walks at a constant pace throughout and passes through every open doorway in the walls. 0-5 seconds: The first room has an American comic-book fight theme. The protagonist enters and fights the character in Image 3; the character is defeated. 5-10 seconds: The second room has a warm, felt-crafted style. Outside the windows is a sunflower field from Image 4. Warm orange soft light fills the room, where a painter is painting sunflowers from Image 5. After entering, the protagonist also transforms into a felt-crafted style. 10-15 seconds: The third room has a sad theme. The entire scene uses a black-and-white comic stop-motion style. Rain falls outside, the interior lighting is cold gray and subdued, and a person sits alone on the floor in the center of the empty room, head lowered and knees hugged, with a phone beside them displaying an unanswered call. After entering, the protagonist turns off the light and immediately turns it back on. The room changes to color, and flowers instantly grow throughout it. 15-20 seconds: The fourth room has a joyful theme and is completely submerged in the sea, based on Image 6. The protagonist swims into the room, surrounded by beautiful coral reefs and schools of fish. 20-25 seconds: The fifth room has a surprise theme. Outside is a night sky filled with fireworks, based on Image 7. Colorful flashing light reflects throughout the room, and the protagonist is swept into the cheering atmosphere. 25-30 seconds: Finally, the protagonist reaches an empty room, stands in the center, and snaps their fingers with a finger-snap sound effect. The screen cuts to black, with the word seedance centered, based on Image 8. The overall look is cinematic and styled like a premium fashion commercial. Lighting is determined entirely by the view outside each window, creating strong emotional contrasts. No text in the image."
     reference_images = [
         "asset://asset-20260831132854-f5l7h",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference2.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference3.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference4.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference5.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference6.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference7.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference8.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-2.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-3.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-4.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-5.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-6.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-7.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-8.png",
     ]
     content = [{"type": "text", "text": prompt}]
     content.extend(
@@ -375,7 +372,7 @@ if __name__ == "__main__":
 
     print("----- create request -----")
     create_result = client.content_generation.tasks.create(
-        model="dreamina-seedance-2-5-260628",  # Replace with Model ID
+        model="dreamina-seedance-2-6-261215",  # Replace with Model ID
         content=content,
         generate_audio=True,
         ratio="16:9",
@@ -434,20 +431,20 @@ public class ContentGenerationTaskExample {
     public static void main(String[] args) {
 
         // Model ID
-        final String modelId = "dreamina-seedance-2-5-260628";
+        final String modelId = "dreamina-seedance-2-6-261215";
         // Text prompt
         final String prompt = "One continuous shot. The camera steadily follows a person in a black coat (refer to Image 1) moving from left to right through six connected rooms, each with a different color palette and atmosphere. Every room has the same structure: white walls, light herringbone wood flooring, French double floor-to-ceiling windows, and white sheer curtains, based on Image 2, but the view outside and the interior atmosphere are completely different. The protagonist walks at a constant pace throughout and passes through every open doorway in the walls. 0-5 seconds: The first room has an American comic-book fight theme. The protagonist enters and fights the character in Image 3; the character is defeated. 5-10 seconds: The second room has a warm, felt-crafted style. Outside the windows is a sunflower field from Image 4. Warm orange soft light fills the room, where a painter is painting sunflowers from Image 5. After entering, the protagonist also transforms into a felt-crafted style. 10-15 seconds: The third room has a sad theme. The entire scene uses a black-and-white comic stop-motion style. Rain falls outside, the interior lighting is cold gray and subdued, and a person sits alone on the floor in the center of the empty room, head lowered and knees hugged, with a phone beside them displaying an unanswered call. After entering, the protagonist turns off the light and immediately turns it back on. The room changes to color, and flowers instantly grow throughout it. 15-20 seconds: The fourth room has a joyful theme and is completely submerged in the sea, based on Image 6. The protagonist swims into the room, surrounded by beautiful coral reefs and schools of fish. 20-25 seconds: The fifth room has a surprise theme. Outside is a night sky filled with fireworks, based on Image 7. Colorful flashing light reflects throughout the room, and the protagonist is swept into the cheering atmosphere. 25-30 seconds: Finally, the protagonist reaches an empty room, stands in the center, and snaps their fingers with a finger-snap sound effect. The screen cuts to black, with the word seedance centered, based on Image 8. The overall look is cinematic and styled like a premium fashion commercial. Lighting is determined entirely by the view outside each window, creating strong emotional contrasts. No text in the image.";
 
         // Example resource URLs
         final String[] referenceImages = {
                 "asset://asset-20260831132854-f5l7h",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference2.png",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference3.png",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference4.png",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference5.png",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference6.png",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference7.png",
-                "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference8.png"
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-2.png",
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-3.png",
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-4.png",
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-5.png",
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-6.png",
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-7.png",
+                "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-8.png"
         };
 
         // Output video parameters
@@ -561,20 +558,20 @@ func main() {
     defer cancel()
 
     // Model ID
-    modelID := "dreamina-seedance-2-5-260628"
+    modelID := "dreamina-seedance-2-6-261215"
     // Text prompt
     prompt := "One continuous shot. The camera steadily follows a person in a black coat (refer to Image 1) moving from left to right through six connected rooms, each with a different color palette and atmosphere. Every room has the same structure: white walls, light herringbone wood flooring, French double floor-to-ceiling windows, and white sheer curtains, based on Image 2, but the view outside and the interior atmosphere are completely different. The protagonist walks at a constant pace throughout and passes through every open doorway in the walls. 0-5 seconds: The first room has an American comic-book fight theme. The protagonist enters and fights the character in Image 3; the character is defeated. 5-10 seconds: The second room has a warm, felt-crafted style. Outside the windows is a sunflower field from Image 4. Warm orange soft light fills the room, where a painter is painting sunflowers from Image 5. After entering, the protagonist also transforms into a felt-crafted style. 10-15 seconds: The third room has a sad theme. The entire scene uses a black-and-white comic stop-motion style. Rain falls outside, the interior lighting is cold gray and subdued, and a person sits alone on the floor in the center of the empty room, head lowered and knees hugged, with a phone beside them displaying an unanswered call. After entering, the protagonist turns off the light and immediately turns it back on. The room changes to color, and flowers instantly grow throughout it. 15-20 seconds: The fourth room has a joyful theme and is completely submerged in the sea, based on Image 6. The protagonist swims into the room, surrounded by beautiful coral reefs and schools of fish. 20-25 seconds: The fifth room has a surprise theme. Outside is a night sky filled with fireworks, based on Image 7. Colorful flashing light reflects throughout the room, and the protagonist is swept into the cheering atmosphere. 25-30 seconds: Finally, the protagonist reaches an empty room, stands in the center, and snaps their fingers with a finger-snap sound effect. The screen cuts to black, with the word seedance centered, based on Image 8. The overall look is cinematic and styled like a premium fashion commercial. Lighting is determined entirely by the view outside each window, creating strong emotional contrasts. No text in the image."
 
     // Example resource URLs
     referenceImages := []string{
         "asset://asset-20260831132854-f5l7h",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference2.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference3.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference4.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference5.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference6.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference7.png",
-        "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_30s_reference8.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-2.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-3.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-4.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-5.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-6.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-7.png",
+        "https://asset.ark-doc-resources.com/images/video-generation/long-duration-reference-8.png",
     }
 
     // Output video parameters
@@ -655,10 +652,10 @@ func pollTaskStatus(ctx context.Context, client *arkruntime.Client, taskID strin
 
 ### More omni reference assets
 
-Seedance\-2.6 and the Seedance\-2.5 series support combining images, videos, and audio as reference assets, as well as generating videos with audio\-only references. The following table lists the input asset quantity limits per request.
+Seedance\-2.6 series and the Seedance\-2.5 series support combining images, videos, and audio as reference assets, as well as generating videos with audio\-only references. The following table lists the input asset quantity limits per request.
 
 |Asset type |Input limit | | |
-|^^ |Seedance\-2.6, Seedance\-2.5 |Seedance\-2.5\-flash |Seedance\-2.0 series |
+|^^ |Seedance\-2.6, Seedance\-2.5 |Seedance\-2.6\-flash, Seedance\-2.5\-flash |Seedance\-2.0 series |
 |---|---|---|---|
 |Images |30 |10 |9 |
 |Videos |10 |5 |3 |
@@ -666,7 +663,7 @@ Seedance\-2.6 and the Seedance\-2.5 series support combining images, videos, and
 
 |Input: Text + 1 Image + 6 Video Clips |||Output |
 |---|---|---|---|
-|![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png)<br><br>> Prompt: A bright and colorful commercial style, with fruit\-flavored cookies as the main subject... (see the complete prompt in the code example below for details) |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference2.mp4)<br><br><br> <br><br>[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference4.mp4)<br><br><br> <br><br>[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference6.mp4)<br> |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference3.mp4)<br><br><br> <br><br>[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference5.mp4)<br><br><br> <br><br>[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference7.mp4)<br> |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference_output.mp4)<br> |
+|![图片](https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png)<br><br>> Prompt: A bright and colorful commercial style, with fruit\-flavored cookies as the main subject... (see the complete prompt in the code example below for details) |[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-2.mp4)<br><br><br> <br><br>[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-4.mp4)<br><br><br> <br><br>[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-6.mp4)<br> |[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-3.mp4)<br><br><br> <br><br>[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-5.mp4)<br><br><br> <br><br>[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-7.mp4)<br> |[video](https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-output.mp4)<br> |
 
 **cURL**
 
@@ -675,7 +672,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ARK_API_KEY" \
   -d '{
-    "model": "dreamina-seedance-2-5-260628",
+    "model": "dreamina-seedance-2-6-261215",
     "content": [
         {
             "type": "text",
@@ -684,49 +681,49 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
         {
             "type": "image_url",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
             },
             "role": "reference_image"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference2.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-2.mp4"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference3.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-3.mp4"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference4.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-4.mp4"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference5.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-5.mp4"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference6.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-6.mp4"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference7.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-7.mp4"
             },
             "role": "reference_video"
         }
@@ -758,7 +755,7 @@ client = Ark(
 if __name__ == "__main__":
     print("----- create request -----")
     create_result = client.content_generation.tasks.create(
-        model="dreamina-seedance-2-5-260628", # Replace with Model ID
+        model="dreamina-seedance-2-6-261215", # Replace with Model ID
         content=[
             {
                 "type": "text",
@@ -767,49 +764,49 @@ if __name__ == "__main__":
             {
                 "type": "image_url",
                 "image_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+                    "url": "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
                 },
                 "role": "reference_image",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference2.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-2.mp4"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference3.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-3.mp4"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference4.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-4.mp4"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference5.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-5.mp4"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference6.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-6.mp4"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference7.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-7.mp4"
                 },
                 "role": "reference_video",
             },
@@ -896,18 +893,18 @@ public class ContentGenerationTaskExample {
     public static void main(String[] args) throws IOException {
 
         // Model ID
-        final String modelId = "dreamina-seedance-2-5-260628";
+        final String modelId = "dreamina-seedance-2-6-261215";
         // Text prompt
         final String prompt = "A bright, colorful advertising-film style with fruit-flavored cookies as the main subject, including four flavors: strawberry, apple, grape, and orange. The strawberry flavor refers to @Image1. The cookies and corresponding fruits are arranged in strongly ordered geometric arrays. The overall image is clean, premium, and strongly rhythmic. The opening quickly builds visual focus on the fruit, referring to the composition of @Video1, with the music downbeat cutting in. Then cookies of different flavors are arranged neatly, cutting to close-ups, referring to the motion and camera movement of @Video2. In the climax, one cookie is snapped in half and instantly enters slow motion. The fruit-flavored filling bursts open, crumbs fly, and the juicy texture and granular impact are amplified, referring to the impact of @Video3. A horizontal array creates a rhythmic parabolic motion, referring to the movement in @Video4, highlighting ordered beauty and product variety. It then quickly returns to fast-paced editing. At the end, the English text \"One bite of crispness, a heart full of delight\" appears through rapid word-by-word cuts, paired with strong rhythmic text motion and product freeze frames, referring to @Video5. The final brand moment resolves as the cookies and fruits scatter outward, referring to @Video6. The image is filled with a young, energetic, delicious, and shareable advertising atmosphere.";
 
         // Example resource URLs
-        final String refImage1 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png";
-        final String refVideo1 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference2.mp4";
-        final String refVideo2 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference3.mp4";
-        final String refVideo3 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference4.mp4";
-        final String refVideo4 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference5.mp4";
-        final String refVideo5 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference6.mp4";
-        final String refVideo6 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference7.mp4";
+        final String refImage1 = "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png";
+        final String refVideo1 = "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-2.mp4";
+        final String refVideo2 = "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-3.mp4";
+        final String refVideo3 = "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-4.mp4";
+        final String refVideo4 = "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-5.mp4";
+        final String refVideo5 = "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-6.mp4";
+        final String refVideo6 = "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-7.mp4";
 
         // Output video parameters
         final boolean generateAudio = true;
@@ -1077,18 +1074,18 @@ func main() {
     defer cancel()
 
     // Model ID
-    modelID := "dreamina-seedance-2-5-260628"
+    modelID := "dreamina-seedance-2-6-261215"
     // Text prompt
     prompt := "A bright, colorful advertising-film style with fruit-flavored cookies as the main subject, including four flavors: strawberry, apple, grape, and orange. The strawberry flavor refers to @Image1. The cookies and corresponding fruits are arranged in strongly ordered geometric arrays. The overall image is clean, premium, and strongly rhythmic. The opening quickly builds visual focus on the fruit, referring to the composition of @Video1, with the music downbeat cutting in. Then cookies of different flavors are arranged neatly, cutting to close-ups, referring to the motion and camera movement of @Video2. In the climax, one cookie is snapped in half and instantly enters slow motion. The fruit-flavored filling bursts open, crumbs fly, and the juicy texture and granular impact are amplified, referring to the impact of @Video3. A horizontal array creates a rhythmic parabolic motion, referring to the movement in @Video4, highlighting ordered beauty and product variety. It then quickly returns to fast-paced editing. At the end, the English text \"One bite of crispness, a heart full of delight\" appears through rapid word-by-word cuts, paired with strong rhythmic text motion and product freeze frames, referring to @Video5. The final brand moment resolves as the cookies and fruits scatter outward, referring to @Video6. The image is filled with a young, energetic, delicious, and shareable advertising atmosphere."
 
     // Example resource URLs
-    refImage1 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
-    refVideo1 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference2.mp4"
-    refVideo2 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference3.mp4"
-    refVideo3 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference4.mp4"
-    refVideo4 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference5.mp4"
-    refVideo5 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference6.mp4"
-    refVideo6 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_reference7.mp4"
+    refImage1 := "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
+    refVideo1 := "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-2.mp4"
+    refVideo2 := "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-3.mp4"
+    refVideo3 := "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-4.mp4"
+    refVideo4 := "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-5.mp4"
+    refVideo5 := "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-6.mp4"
+    refVideo6 := "https://asset.ark-doc-resources.com/videos/video-generation/omni-reference-7.mp4"
 
     // Output video parameters
     generateAudio := true
@@ -1213,7 +1210,7 @@ func pollTaskStatus(ctx context.Context, client *arkruntime.Client, taskID strin
 
 ### Control duration and aspect ratio more intelligently
 
-Seedance\-2.6 and the Seedance\-2.5 series support setting `ratio` to `adaptive` and `duration` to `-1` so the model determines the output aspect ratio and duration. These parameters have special behavior in **video editing, video extension, first\-frame, and first\-last\-frame video generation tasks**, as shown in the following examples.
+Seedance\-2.6 series and the Seedance\-2.5 series support setting `ratio` to `adaptive` and `duration` to `-1` so the model determines the output aspect ratio and duration. These parameters have special behavior in **video editing, video extension, first\-frame, and first\-last\-frame video generation tasks**, as shown in the following examples.
 
 #### Example: Edit a video
 
@@ -1225,7 +1222,7 @@ In video editing tasks, the model selects the video to edit based on the prompt 
 
 |Input: Text + Video (aspect ratio 5:4, duration 16 seconds) |Output (aspect ratio 5:4, duration 16 seconds) |
 |---|---|
-|[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_edit_input.mov)<br><br><br>> Prompt: Video edit: remove everyone in @Video 1 except the protagonist. |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_edit_output.mov)<br><br><br>> **The output retains the input video's 5:4 aspect ratio and is approximately 16 seconds long.**  |
+|[video](https://asset.ark-doc-resources.com/videos/video-generation/video-editing-input.mov)<br><br><br>> Prompt: Video edit: remove everyone in @Video 1 except the protagonist. |[video](https://asset.ark-doc-resources.com/videos/video-generation/video-editing-output.mov)<br><br><br>> **The output retains the input video's 5:4 aspect ratio and is approximately 16 seconds long.**  |
 
 **cURL**
 
@@ -1234,7 +1231,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ARK_API_KEY" \
   -d '{
-    "model": "dreamina-seedance-2-5-260628",
+    "model": "dreamina-seedance-2-6-261215",
     "content": [
         {
             "type": "text",
@@ -1243,7 +1240,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_edit_input.mov"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/video-editing-input.mov"
             },
             "role": "reference_video"
         }
@@ -1274,7 +1271,7 @@ client = Ark(
 if __name__ == "__main__":
     print("----- create request -----")
     create_result = client.content_generation.tasks.create(
-        model="dreamina-seedance-2-5-260628", # Replace with Model ID
+        model="dreamina-seedance-2-6-261215", # Replace with Model ID
         content=[
             {
                 "type": "text",
@@ -1283,7 +1280,7 @@ if __name__ == "__main__":
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_edit_input.mov"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/video-editing-input.mov"
                 },
                 "role": "reference_video",
             },
@@ -1371,12 +1368,12 @@ public class ContentGenerationTaskExample {
     public static void main(String[] args) throws IOException {
 
         // Model ID
-        final String modelId = "dreamina-seedance-2-5-260628";
+        final String modelId = "dreamina-seedance-2-6-261215";
         // Text prompt
         final String prompt = "Video edit: remove everyone in @Video1 except the protagonist.";
 
         // Example resource URLs
-        final String refVideo = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_edit_input.mov";
+        final String refVideo = "https://asset.ark-doc-resources.com/videos/video-generation/video-editing-input.mov";
 
         // Output video parameters
         final boolean generateAudio = true;
@@ -1492,12 +1489,12 @@ func main() {
     defer cancel()
 
     // Model ID
-    modelID := "dreamina-seedance-2-5-260628"
+    modelID := "dreamina-seedance-2-6-261215"
     // Text prompt
     prompt := "Video edit: remove everyone in @Video1 except the protagonist."
 
     // Example resource URLs
-    refVideo := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/seedance2.5_edit_input.mov"
+    refVideo := "https://asset.ark-doc-resources.com/videos/video-generation/video-editing-input.mov"
 
     // Output video parameters
     generateAudio := true
@@ -1584,7 +1581,7 @@ In video extension tasks, the model selects the video to extend based on the pro
 
 |Input: text + video (video 1 aspect ratio 7:5, video 2 and video 3 aspect ratio 16:9) ||Output (aspect ratio 7:5) |
 |---|---|---|
-|[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video1_75.mov)<br><br><br>> Prompt: Extend @Video 1. After the window opens, move into the art gallery interior shown in @Video 2. Finally, move the camera into the painting shown in @Video 3. |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video2.mp4)<br><br><br>[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video3.mp4)<br> |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_output_75.mov)<br><br><br>> **The output video retains the 7:5 aspect ratio of the video being extended.**  |
+|[video](https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video1-75.mov)<br><br><br>> Prompt: Extend @Video 1. After the window opens, move into the art gallery interior shown in @Video 2. Finally, move the camera into the painting shown in @Video 3. |[video](https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-2.mp4)<br><br><br>[video](https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-3.mp4)<br> |[video](https://asset.ark-doc-resources.com/videos/video-generation/r2v_extend_output_75.mov)<br><br><br>> **The output video retains the 7:5 aspect ratio of the video being extended.**  |
 
 **cURL**
 
@@ -1593,7 +1590,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ARK_API_KEY" \
   -d '{
-    "model": "dreamina-seedance-2-5-260628",
+    "model": "dreamina-seedance-2-6-261215",
     "content": [
         {
             "type": "text",
@@ -1602,21 +1599,21 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video1_75.mov"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video1-75.mov"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video2.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-2.mp4"
             },
             "role": "reference_video"
         },
         {
             "type": "video_url",
             "video_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video3.mp4"
+                "url": "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-3.mp4"
             },
             "role": "reference_video"
         }
@@ -1647,7 +1644,7 @@ client = Ark(
 if __name__ == "__main__":
     print("----- create request -----")
     create_result = client.content_generation.tasks.create(
-        model="dreamina-seedance-2-5-260628", # Replace with Model ID
+        model="dreamina-seedance-2-6-261215", # Replace with Model ID
         content=[
             {
                 "type": "text",
@@ -1656,21 +1653,21 @@ if __name__ == "__main__":
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video1_75.mov"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video1-75.mov"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video2.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-2.mp4"
                 },
                 "role": "reference_video",
             },
             {
                 "type": "video_url",
                 "video_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video3.mp4"
+                    "url": "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-3.mp4"
                 },
                 "role": "reference_video",
             },
@@ -1758,14 +1755,14 @@ public class ContentGenerationTaskExample {
     public static void main(String[] args) throws IOException {
 
         // Model ID
-        final String modelId = "dreamina-seedance-2-5-260628";
+        final String modelId = "dreamina-seedance-2-6-261215";
         // Text prompt
         final String prompt = "Extend @Video 1. After the window opens, move into the art gallery interior shown in @Video 2. Finally, move the camera into the painting shown in @Video 3.";
 
         // Example resource URLs
-        final String refVideo1 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video1_75.mov";
-        final String refVideo2 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video2.mp4";
-        final String refVideo3 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video3.mp4";
+        final String refVideo1 = "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video1-75.mov";
+        final String refVideo2 = "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-2.mp4";
+        final String refVideo3 = "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-3.mp4";
 
         // Output video parameters
         final boolean generateAudio = true;
@@ -1899,14 +1896,14 @@ func main() {
     defer cancel()
 
     // Model ID
-    modelID := "dreamina-seedance-2-5-260628"
+    modelID := "dreamina-seedance-2-6-261215"
     // Text prompt
     prompt := "Extend @Video 1. After the window opens, move into the art gallery interior shown in @Video 2. Finally, move the camera into the painting shown in @Video 3."
 
     // Example resource URLs
-    refVideo1 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video1_75.mov"
-    refVideo2 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video2.mp4"
-    refVideo3 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/video-generation/r2v_extend_video3.mp4"
+    refVideo1 := "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video1-75.mov"
+    refVideo2 := "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-2.mp4"
+    refVideo3 := "https://asset.ark-doc-resources.com/videos/video-generation/r2v-extend-video-3.mp4"
 
     // Output video parameters
     generateAudio := true
@@ -2016,7 +2013,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ARK_API_KEY" \
   -d '{
-    "model": "dreamina-seedance-2-5-260628",
+    "model": "dreamina-seedance-2-6-261215",
     "content": [
         {
             "type": "text",
@@ -2025,14 +2022,14 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
         {
             "type": "image_url",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
             },
             "role": "first_frame"
         },
         {
             "type": "image_url",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
             },
             "role": "last_frame"
         }
@@ -2062,7 +2059,7 @@ client = Ark(
 if __name__ == "__main__":
     print("----- create request -----")
     create_result = client.content_generation.tasks.create(
-        model="dreamina-seedance-2-5-260628",  # Replace with Model ID
+        model="dreamina-seedance-2-6-261215",  # Replace with Model ID
         content=[
             {
                 "type": "text",
@@ -2071,14 +2068,14 @@ if __name__ == "__main__":
             {
                 "type": "image_url",
                 "image_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+                    "url": "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
                 },
                 "role": "first_frame",
             },
             {
                 "type": "image_url",
                 "image_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+                    "url": "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
                 },
                 "role": "last_frame",
             },
@@ -2140,13 +2137,13 @@ public class ContentGenerationTaskExample {
 
     public static void main(String[] args) {
         // Model ID
-        final String modelId = "dreamina-seedance-2-5-260628";
+        final String modelId = "dreamina-seedance-2-6-261215";
         // Text prompt
         final String prompt = "A strawberry sandwich cookie slowly completes one full rotation while the camera moves smoothly around it and keeps the product centered.";
 
         // Example resource URLs
-        final String firstFrameUrl = "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png";
-        final String lastFrameUrl = "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png";
+        final String firstFrameUrl = "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png";
+        final String lastFrameUrl = "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png";
 
         // Output video parameters
         final boolean generateAudio = true;
@@ -2265,13 +2262,13 @@ func main() {
     defer cancel()
 
     // Model ID
-    modelID := "dreamina-seedance-2-5-260628"
+    modelID := "dreamina-seedance-2-6-261215"
     // Text prompt
     prompt := "A strawberry sandwich cookie slowly completes one full rotation while the camera moves smoothly around it and keeps the product centered."
 
     // Example resource URLs
-    firstFrameURL := "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
-    lastFrameURL := "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_reference1.png"
+    firstFrameURL := "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
+    lastFrameURL := "https://asset.ark-doc-resources.com/images/video-generation/omni-reference-1.png"
 
     // Output video parameters
     generateAudio := true
@@ -2358,7 +2355,7 @@ Seedance\-2.6 and the Seedance\-2.5 series support multilingual prompts and vide
 
 |Input: text + image |Output |
 |---|---|
-|![图片](https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_multi_language_input.png)<br><br>> Prompt: cinematic hip\-hop / rap music video, lyrics covering 8 languages... (see the full prompt in the code example below for details) |[video](https://arkdocs-en.tos-ap-southeast-1.volces.com/videos/resources/seedacne2.5_muti_language_output.mp4)<br> |
+|![图片](https://asset.ark-doc-resources.com/images/video-generation/multi-language-audio-input.png)<br><br>> Prompt: cinematic hip\-hop / rap music video, lyrics covering 8 languages... (see the full prompt in the code example below for details) |[video](https://asset.ark-doc-resources.com/videos/video-generation/multi-language-audio-output.mp4)<br> |
 
 **cURL**
 
@@ -2367,7 +2364,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $ARK_API_KEY" \
   -d '{
-    "model": "dreamina-seedance-2-5-260628",
+    "model": "dreamina-seedance-2-6-261215",
     "content": [
         {
             "type": "text",
@@ -2376,7 +2373,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
         {
             "type": "image_url",
             "image_url": {
-                "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_multi_language_input.png"
+                "url": "https://asset.ark-doc-resources.com/images/video-generation/multi-language-audio-input.png"
             },
             "role": "reference_image"
         }
@@ -2406,7 +2403,7 @@ client = Ark(
 if __name__ == "__main__":
     print("----- create request -----")
     create_result = client.content_generation.tasks.create(
-        model="dreamina-seedance-2-5-260628", # Replace with Model ID
+        model="dreamina-seedance-2-6-261215", # Replace with Model ID
         content=[
             {
                 "type": "text",
@@ -2415,7 +2412,7 @@ if __name__ == "__main__":
             {
                 "type": "image_url",
                 "image_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_multi_language_input.png"
+                    "url": "https://asset.ark-doc-resources.com/images/video-generation/multi-language-audio-input.png"
                 },
                 "role": "reference_image",
             },
@@ -2479,12 +2476,12 @@ public class ContentGenerationTaskExample {
     public static void main(String[] args) {
 
         // Model ID
-        final String modelId = "dreamina-seedance-2-5-260628";
+        final String modelId = "dreamina-seedance-2-6-261215";
         // Text prompt
         final String prompt = "A cinematic hip-hop / rap music video with photorealistic texture, a premium tone, and a seaside setting. Build the image from @Image1: a band performs on a golden beach by the shore where waves break - a lead vocalist grips a microphone and sings passionately, with the mic stand planted in wet sand; one guitarist stands on the left side of the frame, another guitarist on the right side, and a drummer sits behind a drum kit in the back, playing. A vast coastline spreads behind them, rolling waves surge in layers, and a huge warm golden-hour sunset slants across the beach, sparkling on the water. Sea mist and salty humidity float in the air. The lead vocalist in a red tracksuit raps rhythmically toward the camera - lip shapes and jaw movement precisely match every word, and the head nods hard to the beat, driving the entire flow. The musicians sway and groove with the rhythm while waves crash behind them. This is a bright, energetic rap track - fast delivery, confident attitude, and a powerful beat. Use HARD CUTS on the beat, with dual contrast on every cut (both shot size and camera type change at the same time). Lyrics (the lead vocalist sings the following \"hello\" in each language in order, with precise lip sync): English: \"Hello\" Chinese: \"你好\" Japanese: \"こんにちは\" Korean: \"안녕하세요\" Portuguese: \"Olá\" Thai: \"สวัสดี\" Spanish: \"Hola\" Arabic: \"مرحبا\" Shot 1 [0:00-0:03] - Low-angle extreme wide establishing shot. A Steadicam slowly pushes in through golden sunset light and sea mist, with waves surging behind the band. Lyric line 1 (English \"Hello\"). Hard cut. Shot 2 [0:03-0:05] - Close-up of the red-tracksuit lead vocalist rapping into the camera, entering with a handheld whip pan, with the sparkling ocean blurred in the background. Lyric line 2 (Chinese \"你好\"). Hard cut. Shot 3 [0:05-0:08] - Macro insert shot, locked-off camera, a guitarist's fingers rapidly picking the strings as grains of sand and salty mist sweep past the foreground. Lyric line 3 (Japanese \"こんにちは\"). Hard cut. Shot 4 [0:08-0:10] - 3/4 side medium shot of one musician, slow prowling orbit, with instrument hardware and wet highlights reflecting the low slanting sunset over the sea. Lyric line 4 (Korean \"안녕하세요\"). Hard cut. Shot 5 [0:10-0:13] - A musician by the shore; a fast lateral dolly move sweeps past them, they turn toward the camera, and a wave breaks behind them. Lyric line 5 (Portuguese \"Olá\"). Hard cut. Shot 6 [0:13-0:15] - The drummer by the water, handheld fast tilt-up, sea wind and spray blowing through their hair as they groove and strike the drums on the beat. Lyric line 6 (Thai \"สวัสดี\"). Hard cut. Shot 7 [0:15-0:18] - Tight aggressive push-in on the red-tracksuit lead vocalist at the height of the flow, aggressive handheld, the dusk ocean behind them silhouetting the band. Lyric line 7 (Spanish \"Hola\"). Hard cut. Shot 8 [0:18-0:20] - Heroic extreme wide shot of the full band, aggressive handheld push-in. The vocalist and musicians step toward the camera on the beat, waves break, and golden sunset light blooms behind the whole band. Lyric line 8 (Arabic \"مرحبا\"). White balance 4000K, teal-and-amber color grade, 35mm, shallow depth of field, film grain, diffused sea mist, golden-hour glow. Solid, premium, high-end texture. Rhythmic rap performance, precise lip sync, head nodding to the beat. No subtitles, no text overlays, no dissolve transitions, no duplicated people, only hard cuts. Total duration 20 seconds.";
 
         // Example resource URLs
-        final String refImage1 = "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_multi_language_input.png";
+        final String refImage1 = "https://asset.ark-doc-resources.com/images/video-generation/multi-language-audio-input.png";
 
         // Output video parameters
         final boolean generateAudio = true;
@@ -2595,12 +2592,12 @@ func main() {
     defer cancel()
 
     // Model ID
-    modelID := "dreamina-seedance-2-5-260628"
+    modelID := "dreamina-seedance-2-6-261215"
     // Text prompt
     prompt := "A cinematic hip-hop / rap music video with photorealistic texture, a premium tone, and a seaside setting. Build the image from @Image1: a band performs on a golden beach by the shore where waves break - a lead vocalist grips a microphone and sings passionately, with the mic stand planted in wet sand; one guitarist stands on the left side of the frame, another guitarist on the right side, and a drummer sits behind a drum kit in the back, playing. A vast coastline spreads behind them, rolling waves surge in layers, and a huge warm golden-hour sunset slants across the beach, sparkling on the water. Sea mist and salty humidity float in the air. The lead vocalist in a red tracksuit raps rhythmically toward the camera - lip shapes and jaw movement precisely match every word, and the head nods hard to the beat, driving the entire flow. The musicians sway and groove with the rhythm while waves crash behind them. This is a bright, energetic rap track - fast delivery, confident attitude, and a powerful beat. Use HARD CUTS on the beat, with dual contrast on every cut (both shot size and camera type change at the same time). Lyrics (the lead vocalist sings the following \"hello\" in each language in order, with precise lip sync): English: \"Hello\" Chinese: \"你好\" Japanese: \"こんにちは\" Korean: \"안녕하세요\" Portuguese: \"Olá\" Thai: \"สวัสดี\" Spanish: \"Hola\" Arabic: \"مرحبا\" Shot 1 [0:00-0:03] - Low-angle extreme wide establishing shot. A Steadicam slowly pushes in through golden sunset light and sea mist, with waves surging behind the band. Lyric line 1 (English \"Hello\"). Hard cut. Shot 2 [0:03-0:05] - Close-up of the red-tracksuit lead vocalist rapping into the camera, entering with a handheld whip pan, with the sparkling ocean blurred in the background. Lyric line 2 (Chinese \"你好\"). Hard cut. Shot 3 [0:05-0:08] - Macro insert shot, locked-off camera, a guitarist's fingers rapidly picking the strings as grains of sand and salty mist sweep past the foreground. Lyric line 3 (Japanese \"こんにちは\"). Hard cut. Shot 4 [0:08-0:10] - 3/4 side medium shot of one musician, slow prowling orbit, with instrument hardware and wet highlights reflecting the low slanting sunset over the sea. Lyric line 4 (Korean \"안녕하세요\"). Hard cut. Shot 5 [0:10-0:13] - A musician by the shore; a fast lateral dolly move sweeps past them, they turn toward the camera, and a wave breaks behind them. Lyric line 5 (Portuguese \"Olá\"). Hard cut. Shot 6 [0:13-0:15] - The drummer by the water, handheld fast tilt-up, sea wind and spray blowing through their hair as they groove and strike the drums on the beat. Lyric line 6 (Thai \"สวัสดี\"). Hard cut. Shot 7 [0:15-0:18] - Tight aggressive push-in on the red-tracksuit lead vocalist at the height of the flow, aggressive handheld, the dusk ocean behind them silhouetting the band. Lyric line 7 (Spanish \"Hola\"). Hard cut. Shot 8 [0:18-0:20] - Heroic extreme wide shot of the full band, aggressive handheld push-in. The vocalist and musicians step toward the camera on the beat, waves break, and golden sunset light blooms behind the whole band. Lyric line 8 (Arabic \"مرحبا\"). White balance 4000K, teal-and-amber color grade, 35mm, shallow depth of field, film grain, diffused sea mist, golden-hour glow. Solid, premium, high-end texture. Rhythmic rap performance, precise lip sync, head nodding to the beat. No subtitles, no text overlays, no dissolve transitions, no duplicated people, only hard cuts. Total duration 20 seconds."
 
     // Example resource URLs
-    refImage1 := "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/seedance2.5_multi_language_input.png"
+    refImage1 := "https://asset.ark-doc-resources.com/images/video-generation/multi-language-audio-input.png"
 
     // Output video parameters
     generateAudio := true
@@ -2676,15 +2673,15 @@ func pollTaskStatus(ctx context.Context, client *arkruntime.Client, taskID strin
 
 ## More capabilities
 
-For other capabilities supported by individual Seedance\-2.6 and Seedance\-2.5 series models, see the corresponding links for usage and code examples:
+For other capabilities supported by individual Seedance\-2.6 series and Seedance\-2.5 series models, see the corresponding links for usage and code examples:
 
-* [Text-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#4e74bcee): Generate a video from a text prompt.
+* [Text-to-video](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/video-generation-tutorial#text-to-video): Generate a video from a text prompt.
 
 * [Draft mode](https://docs.byteplus.com/en/docs/178/130182#2.5_draft_mode) (supported only by Seedance\-2.5): Generate a 480p Draft video to validate the result before generating a high\-quality final video.
 
 ## Draft mode support
 
-> Draft mode is supported only by Seedance\-2.5.
+> Draft mode is supported only by Seedance\-2.5. Seedance\-2.6 series and Seedance\-2.5\-flash do not support Draft mode.
 
 **Draft mode is a two\-step video generation method that lets you quickly validate the result before generating a high\-quality final video.**  After you enable this feature, you can quickly generate a low\-resolution preview video to validate key elements such as the scene structure, shot scheduling, subject motion, and prompt intent. After confirming that the result meets expectations, use the Draft video task ID to generate a high\-quality final video.
 
@@ -2730,7 +2727,7 @@ curl https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks \
       {
         "type": "image_url",
         "image_url": {
-          "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/i2v_foxrgirl.png"
+          "url": "https://asset.ark-doc-resources.com/images/video-generation/i2v-foxrgirl.png"
         }
       }
     ],
@@ -2784,7 +2781,7 @@ if __name__ == "__main__":
                 # The URL of the first frame image
                 "type": "image_url",
                 "image_url": {
-                    "url": "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/i2v_foxrgirl.png"
+                    "url": "https://asset.ark-doc-resources.com/images/video-generation/i2v-foxrgirl.png"
                 }
             }
         ],
@@ -2893,7 +2890,7 @@ public class ContentGenerationTaskExample {
         contents.add(ContentItem.builder()
                 .type(ContentType.IMAGE_URL)
                 .imageUrl(ImageURL.builder()
-                        .url("https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/i2v_foxrgirl.png")
+                        .url("https://asset.ark-doc-resources.com/images/video-generation/i2v-foxrgirl.png")
 
                         .build())
                 .build());
@@ -2980,7 +2977,7 @@ func main() {
 
     modelID := "dreamina-seedance-2-5-260628"
     prompt := "A girl holds a fox. She opens her eyes and looks gently at the camera as the camera slowly pulls back."
-    firstFrameImageURL := "https://arkdocs-en.tos-ap-southeast-1.volces.com/images/video-generation/i2v_foxrgirl.png"
+    firstFrameImageURL := "https://asset.ark-doc-resources.com/images/video-generation/i2v-foxrgirl.png"
 
     fmt.Println("----- create request -----")
     createReq := &model.CreateContentGenerationTaskRequest{
@@ -3410,13 +3407,15 @@ Available values vary by model:
 
 * **Seedance\-2.6:**  `720p` (8\-bit color depth), `1080p` (10\-bit color depth), and `4k` (10\-bit color depth).
 
+* **Seedance\-2.6\-flash:**  `480p` (8\-bit color depth), `720p` (8\-bit color depth), and `1080p` (10\-bit color depth).
+
 * **Seedance\-2.5:**  `480p` (8\-bit color depth), `720p` (8\-bit color depth), `1080p` (10\-bit color depth), and `4k` (10\-bit color depth).
 
 * **Seedance\-2.5\-flash:**  `480p` (8\-bit color depth) and `720p` (8\-bit color depth).
 
 > **Note**
 
-> **1080p and 4K output from Dreamina\-Seedance\-2.6 and Dreamina\-Seedance\-2.5 use 10\-bit color depth and H.265/HEVC encoding.**
+> **1080p and 4K output from Dreamina\-Seedance\-2.6 and Dreamina\-Seedance\-2.5, and 1080p output from Dreamina\-Seedance\-2.6\-flash, use 10\-bit color depth and H.265/HEVC encoding.**
 
 * > Compared with 8\-bit color depth, 10\-bit color depth preserves richer color gradations and smoother tonal transitions.
 
@@ -3460,7 +3459,7 @@ Width and height pixel values corresponding to different aspect ratios:
 ||3:4 |1248×1664 |
 ||9:16 |1080×1920 |
 ||21:9 |2206×946 |
-|4K |16:9 |3840×2160 |
+|4K<br><br>(not supported by Seedance\-2.6\-flash or Seedance\-2.5\-flash) |16:9 |3840×2160 |
 ||4:3 |3326×2494 |
 ||1:1 |2880×2880 |
 ||3:4 |2494×3326 |
@@ -3518,7 +3517,7 @@ To generate videos using portrait assets, select a method based on the asset sou
 
 |Solution |Introduction |
 |---|---|
-|[Use trusted model outputs as input assets](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-portrait-asset-guide#trust-model-output) |Original outputs containing human faces generated by some models under this account can be reused as input assets for secondary creation with Seedance\-2.6, Seedance\-2.5 without triggering input moderation blocking. |
+|[Use trusted model outputs as input assets](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-portrait-asset-guide#trust-model-output) |Original outputs containing human faces generated by some models under this account can be reused as input assets for secondary creation with Seedance\-2.6 series or Seedance\-2.5 series models without triggering input moderation blocking. |
 |[Use preset digital characters](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-portrait-asset-guide#preset-avatar) |The platform has a preset digital characters library, providing creators with free, compliant, rich, and diverse portrait assets. It is suitable for scenarios that require real\-person\-style faces but do not need to specify a particular person, and that pursue zero compliance risk and fast creation. |
 |[Use authorized real-person assets](https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-portrait-asset-guide#authorized-real-person) |Supports using authorized real\-person portrait assets for video generation. |
 
@@ -3532,7 +3531,7 @@ The platform provides the **Seedance\-2.5 prompt optimization skill**, making it
 
    ```bash
    npx --yes skills@latest add \
-     "https://arkdocs-en.tos-ap-southeast-1.volces.com/skills/" \
+     "https://asset.ark-doc-resources.com/skills/" \
      --skill sd25-pe \
      --yes
    ```
@@ -3583,7 +3582,7 @@ For general prompt\-writing methods and templates, see the [Dreamina-Seedance-2.
 
       * **Seedance\-2.6, Seedance\-2.5:**  30 images
 
-      * **Seedance\-2.5\-flash:**  10 images
+      * **Seedance\-2.6\-flash, Seedance\-2.5\-flash:**  10 images
 
 **Video requirements**
 
@@ -3615,7 +3614,7 @@ For general prompt\-writing methods and templates, see the [Dreamina-Seedance-2.
 
    * **Seedance\-2.6, Seedance\-2.5:**  10 videos
 
-   * **Seedance\-2.5\-flash:**  5 videos
+   * **Seedance\-2.6\-flash, Seedance\-2.5\-flash:**  5 videos
 
 |**Container Format** |**Common File Extension** |**MIME** |**Supported Encoding** |
 |---|---|---|---|
@@ -3634,7 +3633,7 @@ For general prompt\-writing methods and templates, see the [Dreamina-Seedance-2.
 
    * **Seedance\-2.6, Seedance\-2.5:**  10 audio clips
 
-   * **Seedance\-2.5\-flash:**  5 audio clips
+   * **Seedance\-2.6\-flash, Seedance\-2.5\-flash:**  5 audio clips
 
 * Size: A single audio clip must not exceed 15 MB, and the request body size must not exceed 64 MB. Do not use Base64 strings for large files.
 

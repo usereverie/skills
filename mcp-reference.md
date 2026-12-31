@@ -276,28 +276,34 @@ human-subject video job, pick one:
   Trades literal frame control for a character that clears the filter.
 - **A face you generated** — fine for **stills**, but do not plan video off it.
 
-### Private real-human assets — verified people (quota-gated)
+### Private assets — verified people and original characters (quota-gated)
 
-For users granted a private-asset quota, five tools cover a user's own verified
-people (each group = one liveness-verified real person; assets are face-matched
-against that person and yield `asset://` URIs that pass the likeness filter):
+These tools cover a user's own verified people and original characters, each with
+its own admin-set quota. A group is one person or one character, and its assets
+yield `asset://` URIs for video references:
+
+- **People:** real, liveness-verified. Each asset is face-matched against that
+  person, and its URI passes the likeness filter.
+- **Characters:** the user's own, not a real person. Never face-matched; BytePlus
+  reviews the content instead. Create one with `create_character`.
 
 | Tool | Purpose |
 |---|---|
-| `start_person_verification(person_name)` | Start identity verification. Returns an H5 link — **hand it to the human**: the person opens it on their phone and completes the face liveness scan (single-use, 30-min expiry). The group is created under `person_name`. |
+| `start_person_verification(person_name)` | Start identity verification. Returns an H5 link — **hand it to the human**: the person opens it on their phone and completes the face liveness scan (single-use, expires in 3 minutes, so send it right away). The group is created under `person_name`. |
 | `check_verification_status(session_id)` | Poll ~every 30 s until `completed` (returns the new `group_id`), or `failed`/`expired` (start a new session). |
-| `upload_private_asset(group_id, url, name?)` | Add an asset by public https URL (image ≤30MB / video ≤50MB / audio ≤15MB). Ingestion is async and face-matched — starts as `Processing`. |
-| `check_private_asset_status(asset_id)` | Re-sync from ARK. `Active` → use `asset://<id>` as a generation reference; `Failed` → error code/message (face mismatch is the common cause). |
-| `list_private_assets(group_id?, asset_type?, offset?)` | Browse Active assets, 3 per page with thumbnails. |
+| `upload_private_asset(group_id, url, name?, rights_confirmed?)` | Add an asset by public https URL (image ≤30MB / video ≤50MB / audio ≤15MB). Ingestion is async — starts as `Processing`. Characters also need `rights_confirmed=True`, only after the user agreed to the rights statement (`create_character` returns it when called with `rights_confirmed=False`). |
+| `check_private_asset_status(asset_id)` | Re-sync from ARK. `Active` → use `asset://<id>` as a generation reference; `Failed` → the error code, the message and what to do next. Go by the code and don't assume a face mismatch: a clip that is too short needs a longer clip, not a new face photo. |
+| `list_private_assets(group_id?, asset_type?, offset?, library?)` | Browse Active assets, 3 per page with thumbnails. `library` is `"people"` (default) or `"characters"`. |
 
-The liveness step is the one thing an agent cannot do — always relay the H5
-link and wait. Renaming/deleting people or assets is **not** available via
-MCP: direct the user to **Sources → Private people** in the Studio UI (click a
+For people, the liveness step is the one thing an agent cannot do — always relay
+the H5 link and wait. Renaming/deleting people, characters or assets is **not**
+available via MCP: direct the user to **Sources → Private people** or
+**Sources → Private characters** in the Studio UI (click a
 group's name to rename it; trash icon "Delete group" removes it and all its
 assets; per-asset pencil/trash icons rename/delete one asset).
 
-Quota errors (403/409) mean the account has no private-asset quota (admin-set)
-or all person slots are used.
+Quota errors (403/409) mean the account has no quota for people or for characters
+(admin-set), or all its slots are used.
 
 ### Audio / speech behaviour
 
@@ -1402,6 +1408,8 @@ Use this only when the user explicitly wants multiple visuals to compare in para
 > Seedream 5.5 at 3K / 4K (sizes, pixel caps, the $0.079 tier, the 2K limit and 29-layer count of a layer split) and `edit_image`'s `size` / `aspect_ratio` synced against backend 95db239 (`app/mcp/server.py`, `app/utils/model_registry.py`, `app/services/seededit_service.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; the feature landed in projectreverie-backend#184) on 2026-12-20.
 >
 > Seedance 2.6 Flash, and what `generate_audio` takes from reference audio and images, synced against backend 5f4109c (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`; projectreverie-backend#197 and #195) on 2026-12-29.
+>
+> Private assets synced against backend 5f4109c (`app/mcp/server.py`) on 2026-12-31. The `Failed` text also matches 3fcaa36 (projectreverie-backend#199).
 >
 > Seedance 2.6, and the Seedance 2.5 / 2.5 Flash rows next to it (4K on 2.5 included), synced against backend 95db239 (`app/utils/model_registry.py`, `app/mcp/server.py`, `app/services/pricing_defaults.py`, `app/utils/pricing.py`, `app/services/seedance_4k_gate.py`; projectreverie-backend#192) on 2026-12-20.
 >
